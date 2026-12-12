@@ -17,6 +17,10 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glfw)
 
+FetchContent_GetProperties(glfw
+        SOURCE_DIR GLFW_SOURCE_DIR
+)
+
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 
 FetchContent_Declare(
@@ -106,6 +110,7 @@ FetchContent_MakeAvailable(rmlui)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
         ${CMAKE_SOURCE_DIR}/App/*.cpp
+        ${CMAKE_SOURCE_DIR}/App/*.h
 )
 
 if(NOT SOURCES)
@@ -119,11 +124,17 @@ add_executable(
         ${SOURCES}
         ${rmlui_SOURCE_DIR}/Backends/RmlUi_Platform_GLFW.cpp
         ${rmlui_SOURCE_DIR}/Backends/RmlUi_Renderer_GL3.cpp
+        App/Engine.h
+        App/Engine.h
+        App/Engine.cpp
+        App/Planet.cpp
+        App/Camera.cpp
 )
 
 target_include_directories(Planet_Maker PRIVATE
         ${CMAKE_SOURCE_DIR}/App
         ${rmlui_SOURCE_DIR}/Backends
+        ${glfw_SOURCE_DIR}/deps
 )
 
 target_compile_definitions(Planet_Maker PRIVATE
