@@ -9,12 +9,19 @@
 #include <vector>
 
 #endif //PLANET_MAKER_PLANET_H
+
+#include <iostream>
+#define GLFW_INCLUDE_NONE
+#include <glad/glad.h>
 #include <GLFW/glfw3.h>
+
+
+#include <linmath.h>
 
 #include <stdlib.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <linmath.h>
+
 
 //the inicial screen size
 constexpr int SCREEN_WIDTH = 1300, SCREEN_HEIGHT =1000;
@@ -26,19 +33,29 @@ constexpr int SIDE_VERTEXES = 100;
 //the smallest possible quad size (determens the smalest possible chunk that can be created)
 constexpr float SMALLEST_POSSIBLE_SUBDIVISION = 0.1f;
 //how far do you are from chunk * chunk size  if that is smaller then DISTANCE_LOAD_SUB_CHUNKS_MUL the smaller chunks laod
-constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2f;
-Engine gEngine;
+constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2.0;
+
+//paths to differnet shaders
+constexpr std::string PLANET_VERT_SHADER_PATH = "planetFragment.vert";
+constexpr std::string PLANET_FRAG_SHADER_PATH = "planetVertex.frag";
+constexpr std::string PLANET_TERRAIN_GENERATION_SHADER_PATH = "";
+
+class Planet;
+class Camera;
+
 struct perVertexInf
 {
-    vec3 pos;
+    float height;//height from r
     vec2 uv;
 };
+
+
 class Chunk
 {
     public:
         //-----chunk incialization-------
         // creates itself runs CalculateChunkVertexesAndIndeces and sets up variables
-        void init(int side, float size, vec2 relPos, planet* Planet);
+        void init(int side, float size, vec2 relPos, Planet* planet);
 
 
         //-----------runtime-----------
@@ -91,6 +108,19 @@ class Planet
 
         //dealoctaes evrithing removes itself from list with id runs desroy on all sides
         void Destroy();
+
+        static GLuint VertProgram;
+
+        static GLuint planetVAB;
+        static GLuint planetVOB;
+
+        static GLuint planetTransfromMatrix_uniformLocation;
+        static GLuint cameraProjectionMatrix_uniformLocation;
+        static GLuint planetRadius_uniformLocation;
+
+        static GLuint chunkPos_uniformLocation;
+        static GLuint chunkSize_uniformLocation;
+        static GLuint chunkOrientation_uniformLocation;
     private:
         //planet radius
         float radius;
@@ -115,9 +145,9 @@ public:
     void ChangeCameraTo(float nearPlane, float farPlane,float fov, float tartingPlaneSize);
 
     //--------------get functions------------------
-    vec3 GetCameraPos();
-    vec3 GetCameraRotation();
-    mat4x4 GetCameraProjectionMatrix();
+    vec3* GetCameraPos();
+    vec3* GetCameraRotation();
+    mat4x4* GetCameraProjectionMatrix();
 private:
     vec3 pos;
     vec3 rot;
@@ -134,13 +164,15 @@ public:
 
     //-----------------on start-----------------
     //calls create window then CreateRenderPipeline and makes camera after that it runs loop
-    void init();
+    void Init();
     //creates window inicalizes contex and sets w
-    void CreateWindow();
+    int CreateWindow();
     //incializes contex runs other functionds
-    void SetUpOpenGL();
+    int SetUpOpenGL();
     //comipiles shader creates shader and creates program
-    void CreateRenderPipeline();
+    int CreatePlanetRenderPipeline();
+    static int MakeFragVertProgram(std::string frag_shader_path,std::string vert_shader_path , GLuint& program);
+    int CreatePlanetVOBandVAB();
     //makes planets creates Camera start game logic
     void StartGame();
     //contains game loop
@@ -157,9 +189,9 @@ public:
     void DoPostProcessing();
 
     //handles errors
-    void error_callback();
+    static void error_callback(int error, const char* description);
     //runs camera change
-    void key_callback();
+    static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
     //-----------------GET functions-----------------
     //gets the camera
     Camera* GetCamera();
@@ -169,17 +201,19 @@ public:
     //-----------------Game is closed-----------------
     //calles destroy on all planets dealocates evrithing
     void CloseApp();
+
+    //---------helper functions
+    static std::optional<std::string> GetFile(std::string& path);
+    static int FindIfShaderCompiled(GLint shader);
+    static int FindIfProgramCompiled(GLint program);
+
 private:
     unsigned int uniqeIDCoiunter;
-    std::string PlanetVertShaderPath;
-    std::string PlanetFragShaderPath;
-    std::string PlanetComputeShaderPath;
     std::map<uint,Planet> planets;
 
     Camera camera;
     int width = 1300, height =1000;
     int deltaTime = 0;
     GLFWwindow* window;
-
-    GLuint program;
 };
+Engine gEngine;

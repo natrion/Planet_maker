@@ -124,11 +124,6 @@ add_executable(
         ${SOURCES}
         ${rmlui_SOURCE_DIR}/Backends/RmlUi_Platform_GLFW.cpp
         ${rmlui_SOURCE_DIR}/Backends/RmlUi_Renderer_GL3.cpp
-        App/Engine.h
-        App/Engine.h
-        App/Engine.cpp
-        App/Planet.cpp
-        App/Camera.cpp
 )
 
 target_include_directories(Planet_Maker PRIVATE
