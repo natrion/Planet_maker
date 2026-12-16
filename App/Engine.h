@@ -26,18 +26,19 @@
 //the inicial screen size
 constexpr int SCREEN_WIDTH = 1300, SCREEN_HEIGHT =1000;
 
+
 //the number of chunks a chunks splits to in the side so if this is 3 it means it wil split to 3 by 3 grid so 9 chunks
-constexpr int SIDE_SUB_DEVISION = 3;
+constexpr int CHUNK_SIDE_SUB_DEVISION = 3;
 //the number of side vertex in each chunk
-constexpr int SIDE_VERTEXES = 100;
+constexpr int CHUNK_SIDE_VERTEXES = 100;
 //the smallest possible quad size (determens the smalest possible chunk that can be created)
 constexpr float SMALLEST_POSSIBLE_SUBDIVISION = 0.1f;
 //how far do you are from chunk * chunk size  if that is smaller then DISTANCE_LOAD_SUB_CHUNKS_MUL the smaller chunks laod
 constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2.0;
 
 //paths to differnet shaders
-constexpr std::string PLANET_VERT_SHADER_PATH = "planetFragment.vert";
-constexpr std::string PLANET_FRAG_SHADER_PATH = "planetVertex.frag";
+constexpr std::string PLANET_VERT_SHADER_PATH = "planet.vert";
+constexpr std::string PLANET_FRAG_SHADER_PATH = "planet.frag";
 constexpr std::string PLANET_TERRAIN_GENERATION_SHADER_PATH = "";
 
 class Planet;
@@ -109,7 +110,7 @@ class Planet
         //dealoctaes evrithing removes itself from list with id runs desroy on all sides
         void Destroy();
 
-        static GLuint VertProgram;
+        static GLuint VertFragProgram;
 
         static GLuint planetVAB;
         static GLuint planetVOB;

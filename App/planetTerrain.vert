@@ -1,6 +1,8 @@
 #version 330
 in vec2 uv;
 out vec4 fragment;
+
+
 void main()
 {
     float SubdivideTriangleVisualIndex = 100;

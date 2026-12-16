@@ -21,6 +21,10 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
 
 void Engine::Init()
 {
+    //setting up variables from glocal constants
+    width = SCREEN_WIDTH;
+    height = SCREEN_HEIGHT;
+
     //Initialization glfw
     if (!glfwInit())
     {
@@ -86,7 +90,7 @@ int Engine::SetUpOpenGL()
 int Engine::CreatePlanetRenderPipeline()
 {
 
-    if (MakeFragVertProgram(PLANET_FRAG_SHADER_PATH,PLANET_VERT_SHADER_PATH, Planet::VertProgram)== -1)
+    if (MakeFragVertProgram(PLANET_FRAG_SHADER_PATH,PLANET_VERT_SHADER_PATH, Planet::VertFragProgram)== -1)
         return -1;
     if (CreatePlanetVOBandVAB()== -1)
         return -1;
@@ -149,18 +153,18 @@ int Engine::FindIfShaderCompiled(GLint shader)
     }
     return 0;
 }
-int Engine::FindIfProgramCompiled(GLint shader)
+int Engine::FindIfProgramCompiled(GLint program)
 {
     GLint success = 0;
-    glGetProgramiv(shader,GL_COMPILE_STATUS,&success);
+    glGetProgramiv(program,GL_COMPILE_STATUS,&success);
     if (!success)
     {
         GLint logLength;
 
-        glGetProgramiv(shader,GL_INFO_LOG_LENGTH,&logLength);
+        glGetProgramiv(program,GL_INFO_LOG_LENGTH,&logLength);
         std::string log(logLength, '\0');
 
-        glGetProgramInfoLog(shader,logLength,nullptr,log.data());
+        glGetProgramInfoLog(program,logLength,nullptr,log.data());
 
         std::cout << "Shader compilation failed:\n" << log << std::endl;
         return -1;
@@ -169,20 +173,16 @@ int Engine::FindIfProgramCompiled(GLint shader)
 }
 int Engine::CreatePlanetVOBandVAB()
 {
-    GLuint vertex_buffer;
-    glGenBuffers(1, &vertex_buffer);
-    glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer);
+    glGenBuffers(1, &Planet::planetVOB);
+    glBindBuffer(GL_ARRAY_BUFFER, Planet::planetVOB);
     //glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-    const GLint vpos_location = glGetAttribLocation(Planet::VertProgram, "height");
+    const GLint vpos_location = glGetAttribLocation(Planet::VertFragProgram, "height");
 
-    GLuint vertex_array;
-    glGenVertexArrays(1, &vertex_array);
-    glBindVertexArray(vertex_array);
+    glGenVertexArrays(1, &Planet::planetVAB);
+    glBindVertexArray(Planet::planetVAB);
     glEnableVertexAttribArray(vpos_location);
-    glVertexAttribPointer(vpos_location, 1, GL_FLOAT, GL_FALSE,
-        sizeof(perVertexInf), NULL);
-
+    glVertexAttribPointer(vpos_location, 1, GL_FLOAT, GL_FALSE,0, NULL);
 }
 
 std::optional<std::string> Engine::GetFile(std::string& path)
@@ -194,4 +194,18 @@ std::optional<std::string> Engine::GetFile(std::string& path)
     std::stringstream ss;
     ss << file.rdbuf();
     return ss.str();
+}
+
+void Engine::StartGame()
+{
+
+}
+void Engine::StartLoop()
+{
+    deltaTime = glfwGetTime();
+
+    while (!glfwWindowShouldClose(window))
+    {
+
+    }
 }
