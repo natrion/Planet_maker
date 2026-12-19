@@ -19,7 +19,7 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
         glfwSetWindowShouldClose(window, GLFW_TRUE);
 }
 
-void Engine::Init()
+Engine::Engine()
 {
     //setting up variables from glocal constants
     width = SCREEN_WIDTH;
@@ -46,9 +46,13 @@ void Engine::Init()
     glfwSetKeyCallback(window, key_callback);
 
     //making render pipeline and vertex buffers
-    if (CreatePlanetRenderPipeline() == -1)
+    if (Planet::CreatePlanetRenderPipeline() == -1)
         exit(EXIT_FAILURE);
 
+    camera = new Camera(
+        glm::vec3(0,0,0),glm::vec3(0,0,0),
+        0.01,10000,
+        90,0,false );
 }
 
 int Engine::CreateWindow()
@@ -86,14 +90,6 @@ int Engine::SetUpOpenGL()
     glfwGetFramebufferSize(window, &width, &height);
     //setting the wiewport where openGL will be rendered
     glViewport(0, 0, width, height);
-}
-int Engine::CreatePlanetRenderPipeline()
-{
-
-    if (MakeFragVertProgram(PLANET_FRAG_SHADER_PATH,PLANET_VERT_SHADER_PATH, Planet::VertFragProgram)== -1)
-        return -1;
-    if (CreatePlanetVOBandVAB()== -1)
-        return -1;
 }
 
 
@@ -135,6 +131,34 @@ int Engine::MakeFragVertProgram(std::string frag_shader_path,std::string vert_sh
     glDeleteShader(fragment_shader);
     return 0;
 }
+
+int Engine::MakeCompProgram(std::string comp_shader_path, GLuint& program)
+{
+    //laoding shader texts
+    std::optional<std::string>  comp_shader_text = Engine::GetFile(comp_shader_path);
+    if (!comp_shader_text.has_value())
+    {std::cerr << "Failed to find " + comp_shader_path + "\n";return -1;}
+
+    //turning them into c texts
+    const char* comp_shader_Gltext = comp_shader_text.value().c_str();
+
+    //creating comp shader
+    GLint comp_shader = glCreateShader(GL_COMPUTE_SHADER);
+    glShaderSource(comp_shader, 1,&comp_shader_Gltext , NULL);
+    glCompileShader(comp_shader);
+    if (FindIfShaderCompiled(comp_shader) == -1)return -1;
+
+    //combining them into a program
+    program = glCreateProgram();
+    glAttachShader(program, comp_shader);
+    glLinkProgram(program);
+    if (FindIfProgramCompiled(program) == -1)return -1;
+
+    //deleting shaders
+    glDeleteShader(comp_shader);
+
+    return 0;
+}
 int Engine::FindIfShaderCompiled(GLint shader)
 {
     GLint success = 0;
@@ -171,19 +195,6 @@ int Engine::FindIfProgramCompiled(GLint program)
     }
     return 0;
 }
-int Engine::CreatePlanetVOBandVAB()
-{
-    glGenBuffers(1, &Planet::planetVOB);
-    glBindBuffer(GL_ARRAY_BUFFER, Planet::planetVOB);
-    //glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    const GLint vpos_location = glGetAttribLocation(Planet::VertFragProgram, "height");
-
-    glGenVertexArrays(1, &Planet::planetVAB);
-    glBindVertexArray(Planet::planetVAB);
-    glEnableVertexAttribArray(vpos_location);
-    glVertexAttribPointer(vpos_location, 1, GL_FLOAT, GL_FALSE,0, NULL);
-}
 
 std::optional<std::string> Engine::GetFile(std::string& path)
 {
@@ -209,3 +220,14 @@ void Engine::StartLoop()
 
     }
 }
+
+Camera* Engine::GetCamera() {
+    return camera;
+}
+float Engine::GetDeltaTime() {
+    return deltaTime;
+}
+glm::ivec2* Engine::GetWiewportSize() {
+    return new glm::ivec2( width,height );
+}
+

@@ -1,17 +1,17 @@
 #version 330
-uniform mat4 planetTransfromMatrix;
-uniform mat4 cameraProjectionMatrix;
-uniform float planetRadius;
+in vec2 uv;
+out vec4 fragment;
 
-uniform vec2 chunkPos;
-uniform float chunkSize;
-uniform vec3 chunkOrientation;
-
-in float height;
-out vec2 uvOut;
 
 void main()
 {
-    gl_Position = MVP * vec4(vPos, 0.0, 1.0);
-    uvOut = uvIn;
+    float SubdivideTriangleVisualIndex = 100;
+
+    float colorMulX = round(uv.x *SubdivideTriangleVisualIndex)-SubdivideTriangleVisualIndex;
+    float colorMulY = round(uv.y *SubdivideTriangleVisualIndex)-SubdivideTriangleVisualIndex;
+    float mul= (0.5-abs(colorMulY)) *2 + (0.5-abs(colorMulX))*2 ;
+    mul = pow(mul,4);
+    mul *=  10;
+    mul = min(mul,1);
+    fragment = vec4(mul,mul,mul,1);
 }

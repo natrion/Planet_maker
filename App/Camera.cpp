@@ -1,84 +1,86 @@
 
 #include "Engine.h"
-
-//-------------------inicializes camera------------
-void init(vec3 pos,vec3 rot,float nearPlane, float farPlane,float fov, float tartingPlaneSize  );
-
-//-------------------camera change-------------------
-//first cahnges the camera inf and then changes the matrix
-void MoveCameraTo(vec3 pos);
-void RotateCameraTo(vec3 rot);
-void ChangeCameraTo(float nearPlane, float farPlane,float fov, float tartingPlaneSize);
-
-//--------------get functions------------------
-vec3* GetCameraPos();
-vec3* GetCameraRotation();
-mat4x4* GetCameraProjectionMatrix();
-
-vec3* Camera::GetCameraPos()
+#include "glm/ext/matrix_clip_space.hpp"
+#include "glm/gtx/io.hpp"
+//----------Get function ---------------------------------
+glm::vec3* Camera::GetPos()
 {
     return &pos;
 }
-vec3* Camera::GetCameraRot()
+glm::vec3* Camera::GetRot()
 {
     return &rot;
 }
-mat4x4* Camera::GetCameraProjectionMatrix()
+glm::mat4* Camera::GetProjectionMatrix()
 {
     return &projectionMatrix;
 }
-mat4x4* Camera::GetWiewMatrix()
+glm::mat4* Camera::GetWiewMatrix()
 {
-    return &viewMatrix;
+    return &projectionMatrix;
+}
+//-------- matrix creation---------------------
+void Camera::CreateProjectionMatrix() {
+
+    if (isOrthographic) {
+        glm::ivec2* viewportSize = gEngine.GetWiewportSize();
+        float aspectRatio = viewportSize->x / viewportSize->y;
+        projectionMatrix = glm::perspective(glm::radians(fov),aspectRatio,nearPlane,farPlane);
+    }else {
+        glm::ivec2* viewportSize = gEngine.GetWiewportSize();
+        float aspectRatioX = viewportSize->x / viewportSize->y;
+        glm::vec2 orthoSize = glm::vec2(sqrt(orthographicSize*aspectRatioX),
+            sqrt(orthographicSize/aspectRatioX));
+        projectionMatrix = glm::ortho(orthoSize.x/2,orthoSize.x/2,orthoSize.y/2,orthoSize.y/2);
+    }
+}
+void Camera::CreateViewMatrix() {
+    glm::quat Rotation = glm::quat(glm::radians(rot));
+    glm::vec3 Forward = Rotation * glm::vec3(0, 0, -1);
+    glm::vec3 Up      = Rotation * glm::vec3(0, 1, 0);
+    viewMatrix = glm::lookAt(pos,pos + Forward,Up);
 }
 
-/*
-vec3 pos;
-vec3 rot;
-float nearPlane;
-float farPlane;
-float fov;
-float tartingPlaneSize ;
-mat4x4 projectionMatrix;*/
-
-/*
-
-class Camera
-{
-public:
 
 //-------------------inicializes camera------------
-Camera(vec3 pos,vec3 rot,float nearPlane, float farPlane,float fov,float orthographicSize,bool isOrthographic);
+Camera::Camera(glm::vec3 new_pos,glm::vec3 new_rot,float new_nearPlane, float new_farPlane,float new_fov,float new_orthographicSize,bool new_isOrthographic)
+{
+    isOrthographic = new_isOrthographic;
+    nearPlane = new_nearPlane;
+    farPlane = new_farPlane;
+    if (new_isOrthographic)
+        orthographicSize = new_orthographicSize;
+    else
+        fov = new_fov;
 
+    pos = new_pos;
+    rot = new_rot;
+    CreateProjectionMatrix();
+    CreateViewMatrix();
+}
 //-------------------camera change-------------------
 //first cahnges the camera inf and then changes the matrix
-void MoveTo(vec3 pos);
-void RotateTo(vec3 rot);
-void ChangeToPerspective(float nearPlane, float farPlane,float fov);
-void ChangeToorthOgraphic(float orthographicSize,float nearPlane, float farPlane);
-//all of mthese also changes wiew matrix and projection matrix
+void Camera::MoveTo(glm::vec3 newPos) {
+    pos = newPos;
+    CreateViewMatrix();
+}
+void Camera::RotateTo(glm::vec3 newPos) {
+    pos = newPos;
+    CreateViewMatrix();
+}
+void Camera::ChangeToPerspective(float new_nearPlane, float new_farPlane,float new_fov) {
+    isOrthographic = false;
+    nearPlane = new_nearPlane;
+    farPlane = new_farPlane;
+    fov = new_fov;
+    CreateProjectionMatrix();
+}
+void Camera::ChangeToorthOgraphic(float new_orthographicSize,float new_nearPlane, float new_farPlane) {
+    isOrthographic = true;
+    nearPlane = new_nearPlane;
+    farPlane = new_farPlane;
+    orthographicSize = new_orthographicSize;
+    CreateProjectionMatrix();
+}
 
-//--------------get functions------------------
-vec3* GetPos();
-vec3* GetRot();
 
-mat4x4* GetProjectionMatrix();
-mat4x4* GetWiewMatrix();
-private:
-vec3 pos;
-vec3 rot; / eurel angles in degrees
-
-float nearPlane;
-float farPlane;
-float fov;// in degrees
-float orthographicSize;
-bool isOrthographic;
-
-mat4x4 projectionMatrix;
-mat4x4 viewMatrix;
-
-void CreateProjectionMatrix();
-void CreateViewMatrix();
-};
-
-*/

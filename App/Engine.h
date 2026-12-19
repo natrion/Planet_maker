@@ -8,7 +8,6 @@
 #include <map>
 #include <vector>
 
-#endif //PLANET_MAKER_PLANET_H
 
 #include <iostream>
 #define GLFW_INCLUDE_NONE
@@ -18,10 +17,16 @@
 
 #include <linmath.h>
 
+#include <array>
 #include <stdlib.h>
 #include <stddef.h>
 #include <stdio.h>
-
+#include <string_view>
+#include <optional>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#endif //PLANET_MAKER_PLANET_H
 
 //the inicial screen size
 constexpr int SCREEN_WIDTH = 1300, SCREEN_HEIGHT =1000;
@@ -37,9 +42,9 @@ constexpr float SMALLEST_POSSIBLE_SUBDIVISION = 0.1f;
 constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2.0;
 
 //paths to differnet shaders
-constexpr std::string PLANET_VERT_SHADER_PATH = "planet.vert";
-constexpr std::string PLANET_FRAG_SHADER_PATH = "planet.frag";
-constexpr std::string PLANET_TERRAIN_GENERATION_SHADER_PATH = "";
+constexpr std::string_view  PLANET_VERT_SHADER_PATH = "planet.vert";
+constexpr std::string_view  PLANET_FRAG_SHADER_PATH = "planet.frag";
+constexpr std::string_view  PLANET_TERRAIN_GENERATION_SHADER_PATH = "planetTerrain.comp";
 
 class Planet;
 class Camera;
@@ -56,7 +61,7 @@ class Chunk
     public:
         //-----chunk incialization-------
         // creates itself runs CalculateChunkVertexesAndIndeces and sets up variables
-        void init(int side, float size, vec2 relPos, Planet* planet);
+        Chunk(int side, float size, vec2 relPos, Planet* planet);
 
 
         //-----------runtime-----------
@@ -92,16 +97,14 @@ class Chunk
         float size;
         vec2 relPos;
         Planet* planet;
-        std::array<perVertexInf,SIDE_VERTEXES*SIDE_VERTEXES> vertexes;
-        std::array<int,SIDE_VERTEXES*SIDE_VERTEXES> indeces;
-
+        std::array<perVertexInf,CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES> vertexes;
 };
 
 class Planet
 {
     public:
         //creates planet class sets radius creates 6 sides
-        void init(float size);
+        Planet(float size);
         //renders all sides
         void Render();
         //
@@ -110,18 +113,41 @@ class Planet
         //dealoctaes evrithing removes itself from list with id runs desroy on all sides
         void Destroy();
 
+        //comipiles shader creates shader and creates programs and finds unifrom locations
+        static int  CreatePlanetRenderPipeline();
+        static std::vector<int> CreatePlanetChunkIndices(unsigned int chunkSideVertexes);
+        static int  CreatePlanetVOB_VAB_EBO();
+        static int FindPlanetUnifromLocationsAndBuffers();
+
         static GLuint VertFragProgram;
+        static GLuint TerrainCompProgram;
 
-        static GLuint planetVAB;
-        static GLuint planetVOB;
+        static GLuint planetVAO;
+        static GLuint planetVBO;
+        static GLuint planetEBO;
 
-        static GLuint planetTransfromMatrix_uniformLocation;
-        static GLuint cameraProjectionMatrix_uniformLocation;
-        static GLuint planetRadius_uniformLocation;
+        //--------------------------uniform locations of vertex and fragment program--------
+        static glm::mat4 FV_cameraViewMatrix_uniformLocation;
+        static glm::mat4 FV_cameraProjectionMatrix_uniformLocation;
+        static glm::mat4 FV_planetTransformMatrix_uniformLocation;
 
-        static GLuint chunkPos_uniformLocation;
-        static GLuint chunkSize_uniformLocation;
-        static GLuint chunkOrientation_uniformLocation;
+        static GLuint FV_chunkSideVertex_uniformLocation;
+        static GLuint FV_planetRadius_uniformLocation;
+
+        static GLuint FV_chunkPos_uniformLocation;
+        static GLuint FV_chunkSize_uniformLocation;
+        static GLuint FV_chunkOrientation_uniformLocation;
+        //--------------------------uniform locations of compute program--------
+
+        static GLuint C_planetRadius_uniformLocation;
+        static GLuint C_chunkSideVertex_uniformLocation;
+
+        static GLuint C_chunkPos_uniformLocation;
+        static GLuint C_chunkSize_uniformLocation;
+        static GLuint C_chunkOrientation_uniformLocation;
+
+
+
     private:
         //planet radius
         float radius;
@@ -131,33 +157,48 @@ class Planet
         int id;
 
 };
-
+vec3 pos;
+vec3 rot;
+float nearPlane;
+float farPlane;
+float fov;
+float tartingPlaneSize ;
 class Camera
 {
 public:
 
     //-------------------inicializes camera------------
-    void init(vec3 pos,vec3 rot,float nearPlane, float farPlane,float fov, float tartingPlaneSize  );
+    Camera(glm::vec3 pos,glm::vec3 rot,float nearPlane, float farPlane,float fov,float orthographicSize,bool isOrthographic);
 
     //-------------------camera change-------------------
     //first cahnges the camera inf and then changes the matrix
-    void MoveCameraTo(vec3 pos);
-    void RotateCameraTo(vec3 rot);
-    void ChangeCameraTo(float nearPlane, float farPlane,float fov, float tartingPlaneSize);
+    void MoveTo(glm::vec3 pos);
+    void RotateTo(glm::vec3 rot);
+    void ChangeToPerspective(float nearPlane, float farPlane,float fov);
+    void ChangeToorthOgraphic(float orthographicSize,float nearPlane, float farPlane);
+    //all of mthese also changes wiew matrix and projection matrix
 
     //--------------get functions------------------
-    vec3* GetCameraPos();
-    vec3* GetCameraRotation();
-    mat4x4* GetCameraProjectionMatrix();
-private:
-    vec3 pos;
-    vec3 rot;
+    glm::vec3* GetPos();
+    glm::vec3* GetRot();
+
+    glm::mat4* GetProjectionMatrix();
+    glm::mat4* GetWiewMatrix();
+    private:
+    glm::vec3 pos;
+    glm::vec3 rot; // eurel angles in degrees
+
     float nearPlane;
     float farPlane;
-    float fov;
-    float tartingPlaneSize ;
-    mat4x4 projectionMatrix;
+    float fov;// in degrees
+    float orthographicSize;//the area of the ortho screen
+    bool isOrthographic;
 
+    glm::mat4 projectionMatrix;
+    glm::mat4 viewMatrix;
+
+    void CreateProjectionMatrix();
+    void CreateViewMatrix();
 };
 class Engine
 {
@@ -165,15 +206,15 @@ public:
 
     //-----------------on start-----------------
     //calls create window then CreateRenderPipeline and makes camera after that it runs loop
-    void Init();
+    Engine();
     //creates window inicalizes contex and sets w
     int CreateWindow();
     //incializes contex runs other functionds
     int SetUpOpenGL();
-    //comipiles shader creates shader and creates program
-    int CreatePlanetRenderPipeline();
+
     static int MakeFragVertProgram(std::string frag_shader_path,std::string vert_shader_path , GLuint& program);
-    int CreatePlanetVOBandVAB();
+    static int MakeCompProgram(std::string comp_shader_path, GLuint& program);
+
     //makes planets creates Camera start game logic
     void StartGame();
     //contains game loop
@@ -197,6 +238,8 @@ public:
     //gets the camera
     Camera* GetCamera();
     GLFWwindow* GetWindow();
+    float GetDeltaTime();
+    glm::ivec2* GetWiewportSize();
     //gets uniqe id ++ and then retunrs its lenght
     unsigned int GetNewUniqeId();
     //-----------------Game is closed-----------------
@@ -208,11 +251,12 @@ public:
     static int FindIfShaderCompiled(GLint shader);
     static int FindIfProgramCompiled(GLint program);
 
+
 private:
     unsigned int uniqeIDCoiunter;
-    std::map<uint,Planet> planets;
+    std::map<unsigned int,Planet> planets;
 
-    Camera camera;
+    Camera* camera;
     int width = 1300, height =1000;
     int deltaTime = 0;
     GLFWwindow* window;
