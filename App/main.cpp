@@ -162,7 +162,5 @@ int main() {
     }
     glfwDestroyWindow(window);
 
-
-
     return 0;
 }

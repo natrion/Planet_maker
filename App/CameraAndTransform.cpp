@@ -11,23 +11,23 @@ glm::vec3* Camera::GetRot()
 {
     return &rot;
 }
-glm::mat4* Camera::GetProjectionMatrix()
+glm::mat4& Camera::GetProjectionMatrix()
 {
-    return &projectionMatrix;
+    return projectionMatrix;
 }
-glm::mat4* Camera::GetWiewMatrix()
+glm::mat4& Camera::GetWiewMatrix()
 {
-    return &projectionMatrix;
+    return projectionMatrix;
 }
 //-------- matrix creation---------------------
 void Camera::CreateProjectionMatrix() {
 
     if (isOrthographic) {
-        glm::ivec2* viewportSize = gEngine.GetWiewportSize();
+        glm::ivec2* viewportSize = gEngine->GetWiewportSize();
         float aspectRatio = viewportSize->x / viewportSize->y;
         projectionMatrix = glm::perspective(glm::radians(fov),aspectRatio,nearPlane,farPlane);
     }else {
-        glm::ivec2* viewportSize = gEngine.GetWiewportSize();
+        glm::ivec2* viewportSize = gEngine->GetWiewportSize();
         float aspectRatioX = viewportSize->x / viewportSize->y;
         glm::vec2 orthoSize = glm::vec2(sqrt(orthographicSize*aspectRatioX),
             sqrt(orthographicSize/aspectRatioX));
@@ -84,3 +84,37 @@ void Camera::ChangeToorthOgraphic(float new_orthographicSize,float new_nearPlane
 }
 
 
+glm::mat4 Transform::GetMatrix() {
+    return matrix;
+}
+Transform::TransfromVector& Transform::TransfromVector::operator=(glm::vec3 newVec) {
+    vector = newVec;
+    transform->CreateMatrix();
+}
+Transform::TransfromVector::operator glm::vec3()
+{
+    return vector;
+}
+
+void Transform::CreateMatrix() {
+    matrix = glm::mat4(1.0f);
+
+    matrix = glm::translate(matrix, pos.vector);
+
+    matrix = glm::rotate(matrix, glm::radians(rot.vector.x), glm::vec3(1, 0, 0));
+    matrix = glm::rotate(matrix, glm::radians(rot.vector.y), glm::vec3(0, 1, 0));
+    matrix = glm::rotate(matrix, glm::radians(rot.vector.z), glm::vec3(0, 0, 1));
+
+    matrix = glm::scale(matrix, scale.vector);
+}
+Transform::Transform(glm::vec3 new_pos,glm::vec3 new_rot,glm::vec3 new_scale)
+                    : pos(this, new_pos),
+                      rot(this, new_rot),
+                      scale(this, new_scale)
+{
+    CreateMatrix();
+}
+Transform::TransfromVector::TransfromVector(Transform* new_transform,glm::vec3 new_vector ) {
+    vector = new_vector;
+    new_transform = transform;
+}

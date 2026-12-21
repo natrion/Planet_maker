@@ -1,6 +1,6 @@
 #version 330
 
-uniform uint CHUNK_SIDE_VERTEXES = 10;
+uniform uint DISPATCH_GROUP_SIZE = 64;
 
 uniform mat4 planetTransfromMatrix;
 uniform mat4 cameraProjectionMatrix;
@@ -12,7 +12,7 @@ uniform vec3 chunkOrientation;
 uniform uint chunkSideVertex;
 
 // Mandatory work-group size declaration
-layout(local_size_x = CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES, local_size_y = 1, local_size_z = 1) in;
+layout(local_size_x = DISPATCH_GROUP_SIZE, local_size_y = 1, local_size_z = 1) in;
 
 struct Vertex
 {
@@ -26,6 +26,9 @@ layout(std430, binding = 0) buffer VertexData
 
 void main()
 {
+    if(gl_LocalInvocationID.x> chunkSideVertex*chunkSideVertex-1)
+        return;
+
     vec3 spherePos = FindVertexPos(gl_LocalInvocationID.x, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
 
     vertices[index.x].height = snoise(spherePos);

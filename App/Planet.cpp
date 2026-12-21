@@ -1,5 +1,8 @@
 
 #include "Engine.h"
+
+
+//-------------------------------------------drawing  creting vertex data, and setting up shaders------------------------
 std::vector<int> Planet::CreatePlanetChunkIndices(unsigned int chunkSideVertexes) {
     int planetChunkIndicesLenght = pow(chunkSideVertexes-1,2)*6;
 
@@ -22,7 +25,6 @@ int Planet::CreatePlanetVOB_VAB_EBO()
 {
     glGenBuffers(1, &Planet::planetVBO);
     glBindBuffer(GL_ARRAY_BUFFER, Planet::planetVBO);
-    //glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
     const GLint vpos_location = glGetAttribLocation(Planet::VertFragProgram, "height");
 
@@ -74,5 +76,140 @@ int Planet::FindPlanetUnifromLocationsAndBuffers() {
     glUniform1ui(FV_chunkSideVertex_uniformLocation, CHUNK_SIDE_VERTEXES);
     glUniform1ui(C_chunkSideVertex_uniformLocation, CHUNK_SIDE_VERTEXES);
 
+    //--------creatting  buffer for the compute engine--------------------
+    glCreateBuffers(1,&Planet::planetTerrainCompOut);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompOut);
+
     return 0;
 }
+void Chunk::CalculateChunkVertexes() {
+
+    //setting unifroms
+    glUniform2f(Planet::C_chunkPos_uniformLocation,relPos.x,relPos.y);
+    glUniform1f(Planet::C_chunkSize_uniformLocation,size);
+    glm::vec3 sideVec = Planet::FromSideIDToVector(side);
+    glUniform3f(Planet::C_chunkOrientation_uniformLocation,sideVec.x,sideVec.y,sideVec.z);
+
+    //dispatching comp shader
+    glDispatchCompute(ceil((CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES)/DISPATCH_GROUP_SIZE)
+        ,1,1);
+    glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+
+    //retriving the data
+    vertexes = std::array<perVertexInf,CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES>();
+    glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,0,
+        vertexes.size()*sizeof(perVertexInf),vertexes.data());
+
+}
+void Chunk::Draw() {
+    //setting unifroms
+    glUniform2f(Planet::FV_chunkPos_uniformLocation,relPos.x,relPos.y);
+    glUniform1f(Planet::FV_chunkSize_uniformLocation,size);
+    glm::vec3 sideVec = Planet::FromSideIDToVector(side);
+    glUniform3f(Planet::FV_chunkOrientation_uniformLocation,sideVec.x,sideVec.y,sideVec.z);
+
+    //setting  uplafing vertex data
+    glBufferData(GL_ARRAY_BUFFER, vertexes.size() * sizeof(perVertexInf) , &vertexes, GL_STATIC_DRAW);
+    //drawing
+    glDrawArrays(GL_TRIANGLES,0,vertexes.size());
+}
+
+glm::vec3 Planet::FromSideIDToVector(int sideID) {
+    if (sideID==0)
+    {return glm::vec3(1,0,0);}
+    else if (sideID==1)
+    {return glm::vec3(-1,0,0);}
+    else if (sideID==2)
+    {return glm::vec3(0,1,0);}
+    else if (sideID==3)
+    {return glm::vec3(0,-1,0);}
+    else if (sideID==4)
+    {return glm::vec3(0,0,1);}
+    else if (sideID==5)
+    {return glm::vec3(0,0,-1);}
+
+}
+
+//------------------using prevois function like draw or caluclate vertexes in other higer functions-------------------------
+
+Planet::Planet(float size):
+transform(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1)),
+sides(std::array<Chunk,6>{Chunk(0,size,glm::vec2(0,0),this),
+    Chunk(1,size,glm::vec2(0,0),this),
+    Chunk(2,size,glm::vec2(0,0),this),
+    Chunk(3,size,glm::vec2(0,0),this),
+    Chunk(4,size,glm::vec2(0,0),this),
+    Chunk(5,size,glm::vec2(0,0),this)
+})
+{
+    id = gEngine->GetNewUniqeId();
+
+}
+
+Chunk::Chunk(int new_side, float new_size, glm::vec2 new_relPos, Planet *new_planet) {
+    planet = new_planet;
+    size = new_size;
+    side = new_side;
+    relPos = new_relPos;
+}
+
+void Planet::AjustToCameraPos(Camera *camera) {
+
+    //prepering for potencial chunk creation
+    glUseProgram(Planet::TerrainCompProgram);//using the comp progream
+    glUniform1f(Planet::C_planetRadius_uniformLocation,transform.scale.vector.x);//setting unifroms that stay the same
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompOut);//selecting output buffer
+
+    for (int i=0;i<6;i++)
+        sides[i].AjustToCameraPos(camera);
+}
+void Chunk::AjustToCameraPos(Camera *camera) {
+    //check if chunk is visible if not none of the adicional stuff will need to be adressed
+    isVisible = CanChunkBeSeen(camera);
+    childrenVisible = false;
+    //chunk is visible
+    if (isVisible) {
+        //we need to find out if its children should be displayed
+        childrenVisible = ShouldChunkBeSubdivided(camera);
+        //if yes are they present if not create them
+        if (childrenVisible && children.empty())
+            CreateChildren();
+        //if they are visible and should be rendered they should be informed about that
+        if (childrenVisible)
+            for (int i=0;i<children.size();i++)
+                children[i]->AjustToCameraPos(camera);
+    }
+
+    //calculating the vertexes if the chunk will be rendered
+    if (isVisible == true && vertexes.empty()) {
+        CalculateChunkVertexes();
+    }
+}
+void Planet::Render() {
+    ///binding values and uploadingunifroms that dosnt change across chunks in 1 planet
+    glUseProgram(Planet::VertFragProgram);
+    glUniform1f(Planet::FV_planetRadius_uniformLocation,transform.scale.vector.x);
+    glUniformMatrix4fv(Planet::FV_cameraViewMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetWiewMatrix()) );
+    glUniformMatrix4fv(Planet::FV_cameraProjectionMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetProjectionMatrix()) );
+    glUniformMatrix4fv(Planet::FV_planetTransformMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( transform.GetMatrix() )) ;
+
+    //binfing VBO
+    glBindBuffer(GL_ARRAY_BUFFER, Planet::planetVBO);
+    //binding EBO
+    glBindVertexArray(Planet::planetEBO);
+
+    for (int i=0;i<6;i++)
+        sides[i].Render();
+}
+void Chunk::Render() {
+
+    if (isVisible ) {
+        if (!childrenVisible)
+            Draw();
+        else {
+            for (int i=0;i<children.size();i++)
+                children[i]->Render();
+        }
+    }
+}
+//---------------------------------------- chunk cull determining functions---------------------

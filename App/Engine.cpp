@@ -21,7 +21,7 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
 
 Engine::Engine()
 {
-    //setting up variables from glocal constants
+    //setting F variables from glocal constants
     width = SCREEN_WIDTH;
     height = SCREEN_HEIGHT;
 
@@ -86,10 +86,6 @@ int Engine::SetUpOpenGL()
         std::cerr << "Failed to initialize GLAD\n";
         return -1;
     }
-    //setting frame buffer size
-    glfwGetFramebufferSize(window, &width, &height);
-    //setting the wiewport where openGL will be rendered
-    glViewport(0, 0, width, height);
 }
 
 
@@ -213,11 +209,28 @@ void Engine::StartGame()
 }
 void Engine::StartLoop()
 {
-    deltaTime = glfwGetTime();
 
     while (!glfwWindowShouldClose(window))
     {
+        //geting varibales
+        deltaTime = glfwGetTime();
+        glfwGetWindowSize(window,&width, &height);
 
+        //setting wiewport and clearing the frame buffer
+        glfwGetFramebufferSize(window, &width, &height);
+        glViewport(0,0,width,height);
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        //updating game logic
+        UpdateGame();
+        //rendering game
+        Render();
+        //doing post processing
+        DoPostProcessing();
+        //swaping finshed textre with what is on screen
+        glfwSwapBuffers(window);
+        //polling events like mouse clicks window resize
+        glfwPollEvents();
     }
 }
 
@@ -229,5 +242,25 @@ float Engine::GetDeltaTime() {
 }
 glm::ivec2* Engine::GetWiewportSize() {
     return new glm::ivec2( width,height );
+}
+
+void Engine::UpdateGame() {
+    //Ajusting planets To new CameraPos
+    auto it = planets.begin();
+    for (int i=0;i<planets.size();i++) {
+        Planet* planet = &it->second;
+        planet->AjustToCameraPos(camera);
+        ++it;
+    }
+}
+void Engine::Render() {
+
+    //rendering all planets
+    auto it = planets.begin();
+    for (int i=0;i<planets.size();i++) {
+        Planet* planet = &it->second;
+        planet->Render();
+        ++it;
+    }
 }
 

@@ -31,6 +31,8 @@
 //the inicial screen size
 constexpr int SCREEN_WIDTH = 1300, SCREEN_HEIGHT =1000;
 
+//size of a dispatch
+constexpr _unaligned int DISPATCH_GROUP_SIZE = 64;
 
 //the number of chunks a chunks splits to in the side so if this is 3 it means it wil split to 3 by 3 grid so 9 chunks
 constexpr int CHUNK_SIDE_SUB_DEVISION = 3;
@@ -49,31 +51,47 @@ constexpr std::string_view  PLANET_TERRAIN_GENERATION_SHADER_PATH = "planetTerra
 class Planet;
 class Camera;
 
+
 struct perVertexInf
 {
     float height;//height from r
     vec2 uv;
 };
-
+class Transform {
+    public:
+        class TransfromVector {
+        public:
+            TransfromVector(Transform* transform,glm::vec3 vector );
+            Transform* transform;
+            glm::vec3 vector;
+            TransfromVector& operator=(glm::vec3 vector);
+            operator glm::vec3();
+        };
+    TransfromVector pos;
+    TransfromVector rot;//(is in eurel angles and degrees)
+    TransfromVector scale;
+    glm::mat4 GetMatrix();
+    void CreateMatrix();
+    glm::mat4 matrix;
+    Transform(glm::vec3 new_pos,glm::vec3 new_rot,glm::vec3 new_scale);
+};
 
 class Chunk
 {
     public:
         //-----chunk incialization-------
         // creates itself runs CalculateChunkVertexesAndIndeces and sets up variables
-        Chunk(int side, float size, vec2 relPos, Planet* planet);
+        Chunk(int side, float size, glm::vec2 relPos, Planet* planet);
 
 
         //-----------runtime-----------
         //draws itself if it is visible and children shoudnt be subdivieded or renderes its children if it visible and should subdivide
         void Render();
-        //uploads vertxes and Indeces to GPU
-        void SpecifiVertexesAndIndecesToGPU();
         //draws the chunk on the GPU
         void Draw();
         //looks runs CanChunkBeSeen --set the isVisible acordingly
-        //if it is not visible then set (isVisible and childrenVisible) to false and run AjustToCameraPos on all children so that they are also not rendered
-        //if it is true run ShouldChunkBeSubdivided --
+        //if it is not visible then set (isVisible and childrenVisible) to false
+        //if it is true ste viseble to true and  run ShouldChunkBeSubdivided --
             //if that is true then set childrenVisible to true and run AjustToCameraPos on each child
         void AjustToCameraPos(Camera* camera);
         //calculates from the chunk and planet inf if chunk can be seen also it automaticly return false if parent is false (doesnt do that if doesnt have one)
@@ -82,7 +100,7 @@ class Chunk
         //crates all children with init
         void CreateChildren();// creates children runs init on all
         //calculates perVertexInf and indecies
-        void CalculateChunkVertexesAndIndeces();
+        void CalculateChunkVertexes();
         //-----------deletion----------
         //dealocates itself and all its children
         void Destroy();
@@ -91,11 +109,12 @@ class Chunk
         bool isVisible;
         bool childrenVisible;
         bool wasCalculated;
-        std::list<Chunk*> children;
+        std::vector<Chunk*> children;
         Chunk* parent;
+        // 0 right(1,0,0); 1 left(-1,0,0);2 up (0,1,0); 3 down (0,-1,0); 4 front(0,0,1); 5 back (0,0,-1)
         int side;
         float size;
-        vec2 relPos;
+        glm::vec2 relPos;
         Planet* planet;
         std::array<perVertexInf,CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES> vertexes;
 };
@@ -119,17 +138,21 @@ class Planet
         static int  CreatePlanetVOB_VAB_EBO();
         static int FindPlanetUnifromLocationsAndBuffers();
 
+        //chnages side of cube id to its normal vector
+        static glm::vec3 Planet::FromSideIDToVector(int sideId);
+
         static GLuint VertFragProgram;
         static GLuint TerrainCompProgram;
 
         static GLuint planetVAO;
         static GLuint planetVBO;
         static GLuint planetEBO;
+        static GLuint planetTerrainCompOut;
 
         //--------------------------uniform locations of vertex and fragment program--------
-        static glm::mat4 FV_cameraViewMatrix_uniformLocation;
-        static glm::mat4 FV_cameraProjectionMatrix_uniformLocation;
-        static glm::mat4 FV_planetTransformMatrix_uniformLocation;
+        static GLuint FV_cameraViewMatrix_uniformLocation;
+        static GLuint FV_cameraProjectionMatrix_uniformLocation;
+        static GLuint FV_planetTransformMatrix_uniformLocation;
 
         static GLuint FV_chunkSideVertex_uniformLocation;
         static GLuint FV_planetRadius_uniformLocation;
@@ -146,23 +169,16 @@ class Planet
         static GLuint C_chunkSize_uniformLocation;
         static GLuint C_chunkOrientation_uniformLocation;
 
-
-
-    private:
-        //planet radius
-        float radius;
+        //planets transform
+        Transform transform;
         //1.up 2.down 3.left 4.right 5.forward 6.back
         std::array<Chunk,6> sides;
+    private:
+
         //its uniqe id insade map
         int id;
 
 };
-vec3 pos;
-vec3 rot;
-float nearPlane;
-float farPlane;
-float fov;
-float tartingPlaneSize ;
 class Camera
 {
 public:
@@ -182,8 +198,8 @@ public:
     glm::vec3* GetPos();
     glm::vec3* GetRot();
 
-    glm::mat4* GetProjectionMatrix();
-    glm::mat4* GetWiewMatrix();
+    glm::mat4& GetProjectionMatrix();
+    glm::mat4& GetWiewMatrix();
     private:
     glm::vec3 pos;
     glm::vec3 rot; // eurel angles in degrees
@@ -223,8 +239,6 @@ public:
     //-----------------runtime-----------------
     //updates evrithing non render related calles AjustToCameraPos
     void UpdateGame();
-    //sets up wiewport, and other
-    void PreRender();
     //runs render on all planets
     void Render();
     //does all post-processing on frame buffer
@@ -261,4 +275,4 @@ private:
     int deltaTime = 0;
     GLFWwindow* window;
 };
-Engine gEngine;
+Engine* gEngine;
