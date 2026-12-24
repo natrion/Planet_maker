@@ -11,13 +11,20 @@ glm::vec3* Camera::GetRot()
 {
     return &rot;
 }
-glm::mat4& Camera::GetProjectionMatrix()
+glm::mat4& Camera::GetProjectionMatrix(bool isForGPUDrawing)
 {
-    return projectionMatrix;
+    if (!isForGPUDrawing || !HasTestingCamera)
+        return projectionMatrix;
+    else
+        return testingCamera->projectionMatrix;
+
 }
-glm::mat4& Camera::GetWiewMatrix()
+glm::mat4& Camera::GetViewMatrix(bool isForGPUDrawing)
 {
-    return projectionMatrix;
+    if (!isForGPUDrawing || !HasTestingCamera)
+        return viewMatrix;
+    else
+        return testingCamera->viewMatrix;
 }
 //-------- matrix creation---------------------
 void Camera::CreateProjectionMatrix() {
@@ -45,6 +52,9 @@ void Camera::CreateViewMatrix() {
 //-------------------inicializes camera------------
 Camera::Camera(glm::vec3 new_pos,glm::vec3 new_rot,float new_nearPlane, float new_farPlane,float new_fov,float new_orthographicSize,bool new_isOrthographic)
 {
+    testingCamera =  nullptr;
+    HasTestingCamera = false;
+
     isOrthographic = new_isOrthographic;
     nearPlane = new_nearPlane;
     farPlane = new_farPlane;
@@ -63,10 +73,12 @@ Camera::Camera(glm::vec3 new_pos,glm::vec3 new_rot,float new_nearPlane, float ne
 void Camera::MoveTo(glm::vec3 newPos) {
     pos = newPos;
     CreateViewMatrix();
+    CreateFrustum();
 }
 void Camera::RotateTo(glm::vec3 newPos) {
     pos = newPos;
     CreateViewMatrix();
+    CreateFrustum();
 }
 void Camera::ChangeToPerspective(float new_nearPlane, float new_farPlane,float new_fov) {
     isOrthographic = false;
@@ -74,6 +86,7 @@ void Camera::ChangeToPerspective(float new_nearPlane, float new_farPlane,float n
     farPlane = new_farPlane;
     fov = new_fov;
     CreateProjectionMatrix();
+    CreateFrustum();
 }
 void Camera::ChangeToorthOgraphic(float new_orthographicSize,float new_nearPlane, float new_farPlane) {
     isOrthographic = true;
@@ -81,8 +94,42 @@ void Camera::ChangeToorthOgraphic(float new_orthographicSize,float new_nearPlane
     farPlane = new_farPlane;
     orthographicSize = new_orthographicSize;
     CreateProjectionMatrix();
+    CreateFrustum();
+}
+//-----frustum plane creating and culling CreateFrustumPlanes----
+void Camera::CreateFrustum() {
+    glm::mat4 vp = projectionMatrix * viewMatrix;
+
+    glm::vec4 r0 = glm::row(vp, 0);
+    glm::vec4 r1 = glm::row(vp, 1);
+    glm::vec4 r2 = glm::row(vp, 2);
+    glm::vec4 r3 = glm::row(vp, 3);
+
+    frustum = {
+        r3 + r0, // Left
+        r3 - r0, // Right
+        r3 + r1, // Bottom
+        r3 - r1, // Top
+        r3 + r2, // Near
+        r3 - r2  // Far
+    };
+    for (auto& frustum : frustum)
+    {
+        frustum /= glm::length(glm::vec3(frustum));
+    }
 }
 
+bool Camera::IsBoundingSphereVisible(glm::vec3 pos,float radius) {
+
+    for (auto& frustumPlane : frustum) {
+        float signedDistance = glm::dot(glm::vec3(frustumPlane), pos)+ frustumPlane.w;
+        if (signedDistance < -radius)
+            return false;
+    }
+    return true;
+}
+
+//----------------------------------------------------------------Transforms----------------------------
 
 glm::mat4 Transform::GetMatrix() {
     return matrix;
@@ -90,6 +137,7 @@ glm::mat4 Transform::GetMatrix() {
 Transform::TransfromVector& Transform::TransfromVector::operator=(glm::vec3 newVec) {
     vector = newVec;
     transform->CreateMatrix();
+    return *this;
 }
 Transform::TransfromVector::operator glm::vec3()
 {

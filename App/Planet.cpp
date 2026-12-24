@@ -18,6 +18,7 @@ std::vector<int> Planet::CreatePlanetChunkIndices(unsigned int chunkSideVertexes
             planetChunkIndices[QuadIndex*6+5] = x*chunkSideVertexes + (y+1);
         }
     }
+    return planetChunkIndices;
 }
 
 
@@ -37,6 +38,7 @@ int Planet::CreatePlanetVOB_VAB_EBO()
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, Planet::planetEBO);
     std::vector<int> planetChunkIndices = Planet::CreatePlanetChunkIndices(CHUNK_SIDE_VERTEXES);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER,sizeof(float)*planetChunkIndices.size(), planetChunkIndices.data(),GL_STATIC_DRAW);
+    return 1;
 }
 int Planet::CreatePlanetRenderPipeline()
 {
@@ -132,8 +134,8 @@ glm::vec3 Planet::FromSideIDToVector(int sideID) {
 
 //------------------using prevois function like draw or caluclate vertexes in other higer functions-------------------------
 
-Planet::Planet(float size):
-transform(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1)),
+Planet::Planet(float size, float MaxHeight):
+transform(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(size,size,size)),
 sides(std::array<Chunk,6>{Chunk(0,size,glm::vec2(0,0),this),
     Chunk(1,size,glm::vec2(0,0),this),
     Chunk(2,size,glm::vec2(0,0),this),
@@ -143,7 +145,8 @@ sides(std::array<Chunk,6>{Chunk(0,size,glm::vec2(0,0),this),
 })
 {
     id = gEngine->GetNewUniqeId();
-
+    gEngine->AddPlanet(this);
+    maxHeight = MaxHeight;
 }
 
 Chunk::Chunk(int new_side, float new_size, glm::vec2 new_relPos, Planet *new_planet) {
@@ -151,6 +154,7 @@ Chunk::Chunk(int new_side, float new_size, glm::vec2 new_relPos, Planet *new_pla
     size = new_size;
     side = new_side;
     relPos = new_relPos;
+    FindBoundingSphere();
 }
 
 void Planet::AjustToCameraPos(Camera *camera) {
@@ -181,7 +185,7 @@ void Chunk::AjustToCameraPos(Camera *camera) {
     }
 
     //calculating the vertexes if the chunk will be rendered
-    if (isVisible == true && vertexes.empty()) {
+    if (isVisible && vertexes.empty() && !childrenVisible) {
         CalculateChunkVertexes();
     }
 }
@@ -189,8 +193,8 @@ void Planet::Render() {
     ///binding values and uploadingunifroms that dosnt change across chunks in 1 planet
     glUseProgram(Planet::VertFragProgram);
     glUniform1f(Planet::FV_planetRadius_uniformLocation,transform.scale.vector.x);
-    glUniformMatrix4fv(Planet::FV_cameraViewMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetWiewMatrix()) );
-    glUniformMatrix4fv(Planet::FV_cameraProjectionMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetProjectionMatrix()) );
+    glUniformMatrix4fv(Planet::FV_cameraViewMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetViewMatrix(true)) );
+    glUniformMatrix4fv(Planet::FV_cameraProjectionMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetProjectionMatrix(true)) );
     glUniformMatrix4fv(Planet::FV_planetTransformMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( transform.GetMatrix() )) ;
 
     //binfing VBO
@@ -213,3 +217,64 @@ void Chunk::Render() {
     }
 }
 //---------------------------------------- chunk cull determining functions---------------------
+float Planet::GetRadius(){ return transform.scale.vector.x;}
+int Planet::GetId(){ return id;}
+glm::vec3 Chunk::GetRealPos(glm::vec2 RelPos) {
+    float planetR = planet->GetRadius();
+    glm::vec3 pos = glm::vec3(0,0,0);
+
+    // 0 right(1,0,0); 1 left(-1,0,0);2 up (0,1,0); 3 down (0,-1,0); 4 front(0,0,1); 5 back (0,0,-1)
+    if (side == 0) {
+        pos = glm::vec3(planetR,RelPos.x,RelPos.y);
+    }else if (side == 1) {
+        pos = glm::vec3(-planetR,RelPos.x,RelPos.y);
+    }else if (side == 2) {
+        pos = glm::vec3(RelPos.x,planetR,RelPos.y);
+    }else if (side == 1) {
+        pos = glm::vec3(RelPos.x,-planetR,RelPos.y);;
+    }else if (side == 1) {
+        pos = glm::vec3(RelPos.x,RelPos.x,planetR);;
+    }else if (side == 1) {
+        pos = glm::vec3(RelPos.x,RelPos.y,-planetR);;
+    }
+    pos = glm::normalize(pos);
+    return  pos * planetR;
+}
+void Chunk::FindBoundingSphere() {
+    float planetR = planet->GetRadius();
+    boundingSphereRelPos = GetRealPos(relPos); // its position is just the position of the chunk
+
+    //r of the bounding sphere is the distnace between the 2 corners of the chunk but one side is max height
+    glm::vec3 cor1 = GetRealPos(relPos+ glm::vec2(size/2,size/2)) * ((planetR+ planet->maxHeight)/ planetR);
+    glm::vec3 cor2 = GetRealPos(relPos- glm::vec2(size/2,size/2));
+    boundingSphereR =  glm::distance(cor1,cor2);
+}
+bool Chunk::CanChunkBeSeen(Camera* camera) {
+    return camera->IsBoundingSphereVisible(boundingSphereRelPos,boundingSphereR);
+}
+bool Chunk::ShouldChunkBeSubdivided(Camera* camera) {
+    return  glm::distance(
+        planet->ToPlanetRelPos(*camera->GetPos())
+        ,boundingSphereRelPos )
+    <size * DISTANCE_LOAD_SUB_CHUNKS_MUL;
+}
+glm::vec3 Planet::ToPlanetRelPos(glm::vec3 RealPos) {
+    glm::vec4 relPos = glm::inverse(transform.matrix) * glm::vec4(RealPos.x,RealPos.y,RealPos.z,1.0f);
+    return glm::vec3(relPos.x,relPos.y,relPos.z);
+}
+void Chunk::CreateChildren()
+{
+    int subDivHalf = floor(CHUNK_SIDE_SUB_DEVISION/2);
+
+    for (int x=-subDivHalf;x<subDivHalf;x++) {
+        for (int y=-subDivHalf;y<subDivHalf;y++) {
+            glm::vec2 relPosChange = glm::vec2(x* size /CHUNK_SIDE_SUB_DEVISION,
+                                            y* size /CHUNK_SIDE_SUB_DEVISION );
+            Chunk* new_child = new Chunk(side,
+                                        size/CHUNK_SIDE_SUB_DEVISION,
+                                        relPos +relPosChange ,
+                                        planet);
+            children.push_back(new_child);
+        }
+    }
+}

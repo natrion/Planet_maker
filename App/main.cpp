@@ -1,15 +1,12 @@
-#include <iostream>
-#define GLFW_INCLUDE_NONE
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
+#include "Engine.h"
 
+Engine* gEngine = nullptr;
+int main() {
 
-#include <linmath.h>
+    gEngine = new Engine();
+}
 
-#include <stdlib.h>
-#include <stddef.h>
-#include <stdio.h>
-
+/*
 typedef struct Vertex
 {
     vec2 pos;
@@ -164,3 +161,4 @@ int main() {
 
     return 0;
 }
+*/

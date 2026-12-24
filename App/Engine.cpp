@@ -53,6 +53,11 @@ Engine::Engine()
         glm::vec3(0,0,0),glm::vec3(0,0,0),
         0.01,10000,
         90,0,false );
+    //starts game logic
+    StartGame();
+
+    //starting the game loop
+    StartLoop();
 }
 
 int Engine::CreateWindow()
@@ -205,11 +210,10 @@ std::optional<std::string> Engine::GetFile(std::string& path)
 
 void Engine::StartGame()
 {
-
+    Planet* planet = new Planet(1000,40);
 }
 void Engine::StartLoop()
 {
-
     while (!glfwWindowShouldClose(window))
     {
         //geting varibales
@@ -243,12 +247,14 @@ float Engine::GetDeltaTime() {
 glm::ivec2* Engine::GetWiewportSize() {
     return new glm::ivec2( width,height );
 }
-
+void Engine::AddPlanet(Planet* planet) {
+    planets.emplace(planet->GetId(),planet);
+}
 void Engine::UpdateGame() {
     //Ajusting planets To new CameraPos
     auto it = planets.begin();
     for (int i=0;i<planets.size();i++) {
-        Planet* planet = &it->second;
+        Planet* planet = it->second;
         planet->AjustToCameraPos(camera);
         ++it;
     }
@@ -258,9 +264,16 @@ void Engine::Render() {
     //rendering all planets
     auto it = planets.begin();
     for (int i=0;i<planets.size();i++) {
-        Planet* planet = &it->second;
+        Planet* planet = it->second;
         planet->Render();
         ++it;
     }
 }
 
+void Engine::DoPostProcessing() {
+    //nothing here yet
+}
+unsigned int Engine::GetNewUniqeId() {
+    uniqeIDCoiunter++;
+    return uniqeIDCoiunter;
+}

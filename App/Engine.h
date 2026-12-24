@@ -1,7 +1,3 @@
-//
-// Created by matúš.Ferenci on 11/12/2026.
-//
-
 #ifndef PLANET_MAKER_PLANET_H
 #define PLANET_MAKER_PLANET_H
 #include <list>
@@ -11,6 +7,7 @@
 
 #include <iostream>
 #define GLFW_INCLUDE_NONE
+
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -23,6 +20,7 @@
 #include <stdio.h>
 #include <string_view>
 #include <optional>
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -40,7 +38,7 @@ constexpr int CHUNK_SIDE_SUB_DEVISION = 3;
 constexpr int CHUNK_SIDE_VERTEXES = 100;
 //the smallest possible quad size (determens the smalest possible chunk that can be created)
 constexpr float SMALLEST_POSSIBLE_SUBDIVISION = 0.1f;
-//how far do you are from chunk * chunk size  if that is smaller then DISTANCE_LOAD_SUB_CHUNKS_MUL the smaller chunks laod
+// chunk subdivides into smalled chunks when player is closer then chunk size * DISTANCE_LOAD_SUB_CHUNKS_MUL
 constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2.0;
 
 //paths to differnet shaders
@@ -101,6 +99,8 @@ class Chunk
         void CreateChildren();// creates children runs init on all
         //calculates perVertexInf and indecies
         void CalculateChunkVertexes();
+        void FindBoundingSphere();
+        glm::vec3 GetRealPos(glm::vec2);
         //-----------deletion----------
         //dealocates itself and all its children
         void Destroy();
@@ -114,8 +114,12 @@ class Chunk
         // 0 right(1,0,0); 1 left(-1,0,0);2 up (0,1,0); 3 down (0,-1,0); 4 front(0,0,1); 5 back (0,0,-1)
         int side;
         float size;
-        glm::vec2 relPos;
+        glm::vec2 relPos;//rel to cube side
         Planet* planet;
+
+        float boundingSphereR;
+        glm::vec3 boundingSphereRelPos;//rel to planet
+
         std::array<perVertexInf,CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES> vertexes;
 };
 
@@ -123,7 +127,7 @@ class Planet
 {
     public:
         //creates planet class sets radius creates 6 sides
-        Planet(float size);
+        Planet(float size,float MaxHeight);
         //renders all sides
         void Render();
         //
@@ -139,40 +143,46 @@ class Planet
         static int FindPlanetUnifromLocationsAndBuffers();
 
         //chnages side of cube id to its normal vector
-        static glm::vec3 Planet::FromSideIDToVector(int sideId);
+        static glm::vec3 FromSideIDToVector(int sideId);
+        glm::vec3 ToPlanetRelPos(glm::vec3 RealPos);
 
-        static GLuint VertFragProgram;
-        static GLuint TerrainCompProgram;
+        inline static GLuint VertFragProgram;
+        inline static GLuint TerrainCompProgram;
 
-        static GLuint planetVAO;
-        static GLuint planetVBO;
-        static GLuint planetEBO;
-        static GLuint planetTerrainCompOut;
+        inline static GLuint planetVAO;
+        inline static GLuint planetVBO;
+        inline static GLuint planetEBO;
+        inline static GLuint planetTerrainCompOut;
 
         //--------------------------uniform locations of vertex and fragment program--------
-        static GLuint FV_cameraViewMatrix_uniformLocation;
-        static GLuint FV_cameraProjectionMatrix_uniformLocation;
-        static GLuint FV_planetTransformMatrix_uniformLocation;
+        inline static GLuint FV_cameraViewMatrix_uniformLocation;
+        inline static GLuint FV_cameraProjectionMatrix_uniformLocation;
+        inline static GLuint FV_planetTransformMatrix_uniformLocation;
 
-        static GLuint FV_chunkSideVertex_uniformLocation;
-        static GLuint FV_planetRadius_uniformLocation;
+        inline static GLuint FV_chunkSideVertex_uniformLocation;
+        inline static GLuint FV_planetRadius_uniformLocation;
 
-        static GLuint FV_chunkPos_uniformLocation;
-        static GLuint FV_chunkSize_uniformLocation;
-        static GLuint FV_chunkOrientation_uniformLocation;
-        //--------------------------uniform locations of compute program--------
+        inline static GLuint FV_chunkPos_uniformLocation;
+        inline static GLuint FV_chunkSize_uniformLocation;
+        inline static GLuint FV_chunkOrientation_uniformLocation;
+         //--------------------------uniform locations of compute program--------
 
-        static GLuint C_planetRadius_uniformLocation;
-        static GLuint C_chunkSideVertex_uniformLocation;
+        inline static GLuint C_planetRadius_uniformLocation;
+        inline static GLuint C_chunkSideVertex_uniformLocation;
 
-        static GLuint C_chunkPos_uniformLocation;
-        static GLuint C_chunkSize_uniformLocation;
-        static GLuint C_chunkOrientation_uniformLocation;
+        inline static GLuint C_chunkPos_uniformLocation;
+        inline static GLuint C_chunkSize_uniformLocation;
+        inline static GLuint C_chunkOrientation_uniformLocation;
 
         //planets transform
         Transform transform;
         //1.up 2.down 3.left 4.right 5.forward 6.back
         std::array<Chunk,6> sides;
+
+        float maxHeight;
+        //-----Get functions------
+        float GetRadius();
+        int GetId();
     private:
 
         //its uniqe id insade map
@@ -198,9 +208,15 @@ public:
     glm::vec3* GetPos();
     glm::vec3* GetRot();
 
-    glm::mat4& GetProjectionMatrix();
-    glm::mat4& GetWiewMatrix();
-    private:
+    glm::mat4& GetProjectionMatrix(bool isForGPUDrawing);
+    glm::mat4& GetViewMatrix(bool isForGPUDrawing);
+
+    //testing camera is for looking at culling and other calciulations Drawing is done with it
+    //but CPU culling logic and other logic is done with the original camera
+    bool HasTestingCamera;
+    Camera* testingCamera;
+    bool IsBoundingSphereVisible(glm::vec3 pos,float radius);
+private:
     glm::vec3 pos;
     glm::vec3 rot; // eurel angles in degrees
 
@@ -215,6 +231,10 @@ public:
 
     void CreateProjectionMatrix();
     void CreateViewMatrix();
+
+    //std vector is normal.x normal.y normal.z distance= of the frustom plane---it is left right bottom top nera far frustum plane
+    std::array<glm::vec4,6> frustum;
+    void CreateFrustum();
 };
 class Engine
 {
@@ -248,12 +268,13 @@ public:
     static void error_callback(int error, const char* description);
     //runs camera change
     static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
-    //-----------------GET functions-----------------
+    //-----------------GET and ADD functions-----------------
     //gets the camera
     Camera* GetCamera();
     GLFWwindow* GetWindow();
     float GetDeltaTime();
     glm::ivec2* GetWiewportSize();
+    void AddPlanet(Planet* planet);
     //gets uniqe id ++ and then retunrs its lenght
     unsigned int GetNewUniqeId();
     //-----------------Game is closed-----------------
@@ -268,11 +289,11 @@ public:
 
 private:
     unsigned int uniqeIDCoiunter;
-    std::map<unsigned int,Planet> planets;
+    std::map<unsigned int,Planet*> planets;
 
     Camera* camera;
     int width = 1300, height =1000;
     int deltaTime = 0;
     GLFWwindow* window;
 };
-Engine* gEngine;
+extern Engine* gEngine;
