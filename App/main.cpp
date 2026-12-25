@@ -3,7 +3,7 @@
 Engine* gEngine = nullptr;
 int main() {
 
-    gEngine = new Engine();
+    new Engine();
 }
 
 /*

@@ -1,6 +1,5 @@
-#version 330
+#version 430
 
-uniform uint DISPATCH_GROUP_SIZE = 64;
 
 uniform mat4 planetTransfromMatrix;
 uniform mat4 cameraProjectionMatrix;
@@ -12,7 +11,7 @@ uniform vec3 chunkOrientation;
 uniform uint chunkSideVertex;
 
 // Mandatory work-group size declaration
-layout(local_size_x = DISPATCH_GROUP_SIZE, local_size_y = 1, local_size_z = 1) in;
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
 struct Vertex
 {
@@ -24,30 +23,21 @@ layout(std430, binding = 0) buffer VertexData
     Vertex vertices[];
 };
 
-void main()
-{
-    if(gl_LocalInvocationID.x> chunkSideVertex*chunkSideVertex-1)
-        return;
 
-    vec3 spherePos = FindVertexPos(gl_LocalInvocationID.x, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
-
-    vertices[index.x].height = snoise(spherePos);
-}
-
-vec3 FindVertexPos(int vertexID,int chunkSideVertex,vec2 chunkPos,float chunkSize, vec3 chunkOrientation,float planetRadius)
+vec3 FindVertexPos(int vertexID,uint chunkSideVertex,vec2 chunkPos,float chunkSize, vec3 chunkOrientation,float planetRadius)
 {
     //geting x and y id of vertex insade of the plane
-    ivec2 vertexPosInPlane = ivec2(vertexID%chunkSideVertex,floor(vertexID/chunkSideVertex));
+    ivec2 vertexPosInPlane = ivec2(vertexID%int(chunkSideVertex),floor(vertexID/int(chunkSideVertex)));
 
     //getting cube side position insade of the teortical cube
     vec2 CubPlainPos = chunkPos + vertexPosInPlane * chunkSize;
 
     //getting the pos of the vertex but pretendinf g that the sphere is a cube
-    vec3 cubePos =chunkOrientation== vec3(1,0,0) ?  vec3(planetRadius,CubPlainPos.x,CubPlainPos.y): vec3(0,0,0);//X
-    +chunkOrientation== vec3(-1,0,0) ?  vec3(-planetRadius,CubPlainPos.x,CubPlainPos.y): vec3(0,0,0);//-X
-    +chunkOrientation== vec3(0,1,0) ?  vec3(CubPlainPos.x,planetRadius,CubPlainPos.y): vec3(0,0,0);//Y
-    +chunkOrientation== vec3(0,-1,0) ?  vec3(CubPlainPos.x,-planetRadius,CubPlainPos.y): vec3(0,0,0);//-Y
-    +chunkOrientation== vec3(0,0,1) ?  vec3(CubPlainPos.x,CubPlainPos.y,planetRadius): vec3(0,0,0);//Z
+    vec3 cubePos =chunkOrientation== vec3(1,0,0) ?  vec3(planetRadius,CubPlainPos.x,CubPlainPos.y): vec3(0,0,0)//X
+    +chunkOrientation== vec3(-1,0,0) ?  vec3(-planetRadius,CubPlainPos.x,CubPlainPos.y): vec3(0,0,0)//-X
+    +chunkOrientation== vec3(0,1,0) ?  vec3(CubPlainPos.x,planetRadius,CubPlainPos.y): vec3(0,0,0)//Y
+    +chunkOrientation== vec3(0,-1,0) ?  vec3(CubPlainPos.x,-planetRadius,CubPlainPos.y): vec3(0,0,0)//-Y
+    +chunkOrientation== vec3(0,0,1) ?  vec3(CubPlainPos.x,CubPlainPos.y,planetRadius): vec3(0,0,0)//Z
     +chunkOrientation== vec3(0,0,-1) ?  vec3(CubPlainPos.x,CubPlainPos.y,-planetRadius): vec3(0,0,0);//-Z
 
     //returning the actual point on the sphere(planet)
@@ -128,4 +118,12 @@ float snoise(vec3 v){
             dot(p2,x2), dot(p3,x3) ) );
 }
 
+void main()
+{
+    if(gl_LocalInvocationID.x> chunkSideVertex*chunkSideVertex-1)
+        return;
 
+    vec3 spherePos = FindVertexPos(int(gl_LocalInvocationID.x), chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+
+    vertices[gl_LocalInvocationID.x].height = snoise(spherePos);
+}

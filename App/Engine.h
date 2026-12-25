@@ -31,19 +31,18 @@ constexpr int SCREEN_WIDTH = 1300, SCREEN_HEIGHT =1000;
 
 //size of a dispatch
 constexpr _unaligned int DISPATCH_GROUP_SIZE = 64;
-
 //the number of chunks a chunks splits to in the side so if this is 3 it means it wil split to 3 by 3 grid so 9 chunks
 constexpr int CHUNK_SIDE_SUB_DEVISION = 3;
 //the number of side vertex in each chunk
 constexpr int CHUNK_SIDE_VERTEXES = 100;
-//the smallest possible quad size (determens the smalest possible chunk that can be created)
-constexpr float SMALLEST_POSSIBLE_SUBDIVISION = 0.1f;
+//the smallest possible vjunk size (determens the smalest possible chunk that can be created)
+constexpr float SMALLEST_POSSIBLE_CHUNK_SIZE = 50.0f;
 // chunk subdivides into smalled chunks when player is closer then chunk size * DISTANCE_LOAD_SUB_CHUNKS_MUL
 constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2.0;
 
 //paths to differnet shaders
-constexpr std::string_view  PLANET_VERT_SHADER_PATH = "planet.vert";
-constexpr std::string_view  PLANET_FRAG_SHADER_PATH = "planet.frag";
+constexpr std::string_view  PLANET_VERT_SHADER_PATH = "planetTerrain.vert";
+constexpr std::string_view  PLANET_FRAG_SHADER_PATH = "planetTerrain.frag";
 constexpr std::string_view  PLANET_TERRAIN_GENERATION_SHADER_PATH = "planetTerrain.comp";
 
 class Planet;
@@ -268,6 +267,8 @@ public:
     static void error_callback(int error, const char* description);
     //runs camera change
     static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
+    //mouse callback
+    static void mouse_callback(GLFWwindow* window, double xpos, double ypos);
     //-----------------GET and ADD functions-----------------
     //gets the camera
     Camera* GetCamera();
@@ -283,10 +284,10 @@ public:
 
     //---------helper functions
     static std::optional<std::string> GetFile(std::string& path);
-    static int FindIfShaderCompiled(GLint shader);
-    static int FindIfProgramCompiled(GLint program);
+    static int FindIfShaderCompiled(GLint shader, std::string shaderNameOrPath);
+    static int FindIfProgramCompiled(GLint program,std::string shadersNamesOrPaths);
 
-
+    double mouseX = 0; double mouseY= 0;
 private:
     unsigned int uniqeIDCoiunter;
     std::map<unsigned int,Planet*> planets;
@@ -294,6 +295,7 @@ private:
     Camera* camera;
     int width = 1300, height =1000;
     int deltaTime = 0;
+
     GLFWwindow* window;
 };
 extern Engine* gEngine;

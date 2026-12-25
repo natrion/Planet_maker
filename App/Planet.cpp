@@ -4,18 +4,19 @@
 
 //-------------------------------------------drawing  creting vertex data, and setting up shaders------------------------
 std::vector<int> Planet::CreatePlanetChunkIndices(unsigned int chunkSideVertexes) {
-    int planetChunkIndicesLenght = pow(chunkSideVertexes-1,2)*6;
+    int planetChunkIndicesLenght = (chunkSideVertexes-1)*(chunkSideVertexes-1)*6;
 
     std::vector<int> planetChunkIndices = std::vector<int>(planetChunkIndicesLenght);
+    int i = 0;
     for (unsigned int x = 0; x < chunkSideVertexes-1; x++) {
         for (unsigned int y = 0; y < chunkSideVertexes-1; y++) {
-            int QuadIndex = x*chunkSideVertexes + y;
-            planetChunkIndices[QuadIndex*6+0] = x*chunkSideVertexes + y;
-            planetChunkIndices[QuadIndex*6+1] = (x+1)*chunkSideVertexes + y;
-            planetChunkIndices[QuadIndex*6+2] = x*chunkSideVertexes + (y+1);
-            planetChunkIndices[QuadIndex*6+3] = (x+1)*chunkSideVertexes + y;
-            planetChunkIndices[QuadIndex*6+4] = (x+1)*chunkSideVertexes + (y+1);
-            planetChunkIndices[QuadIndex*6+5] = x*chunkSideVertexes + (y+1);
+            planetChunkIndices[i+0] = y*chunkSideVertexes + x;
+            planetChunkIndices[i+1] = (y+1)*chunkSideVertexes + x;
+            planetChunkIndices[i+2] = y*chunkSideVertexes + (x+1);
+            planetChunkIndices[i+3] = (y+1)*chunkSideVertexes + x;
+            planetChunkIndices[i+4] = (y+1)*chunkSideVertexes + (x+1);
+            planetChunkIndices[i+5] = y*chunkSideVertexes + (x+1);
+            i+=6;
         }
     }
     return planetChunkIndices;
@@ -253,10 +254,12 @@ bool Chunk::CanChunkBeSeen(Camera* camera) {
     return camera->IsBoundingSphereVisible(boundingSphereRelPos,boundingSphereR);
 }
 bool Chunk::ShouldChunkBeSubdivided(Camera* camera) {
-    return  glm::distance(
+    bool shouldIt = glm::distance(
         planet->ToPlanetRelPos(*camera->GetPos())
         ,boundingSphereRelPos )
     <size * DISTANCE_LOAD_SUB_CHUNKS_MUL;
+    bool isOnSmallestSize = size / CHUNK_SIDE_SUB_DEVISION <= SMALLEST_POSSIBLE_CHUNK_SIZE;
+    return shouldIt && !isOnSmallestSize;
 }
 glm::vec3 Planet::ToPlanetRelPos(glm::vec3 RealPos) {
     glm::vec4 relPos = glm::inverse(transform.matrix) * glm::vec4(RealPos.x,RealPos.y,RealPos.z,1.0f);

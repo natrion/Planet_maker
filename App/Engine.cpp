@@ -11,16 +11,56 @@ void Engine::error_callback(int error, const char* description)
     fprintf(stderr, "Error: %s\n", description);
 }
 
+void Engine::mouse_callback(GLFWwindow* window, double xpos, double ypos)
+{
+    // xpos and ypos are the current cursor position
+    if (xpos!=gEngine->mouseX || gEngine->mouseY !=ypos ) {
+        glm::vec2 mausChange = glm::vec2(xpos - gEngine->mouseX, ypos - gEngine->mouseY) ;
+        Camera* camera = gEngine->GetCamera();
+        glm::vec3* cameraRot = camera->GetRot();
+
+        camera->RotateTo(*cameraRot  + glm::vec3(mausChange.x,mausChange.y,0) );
+        gEngine->mouseX = xpos; gEngine->mouseY = ypos;
+    }
+}
 void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
     std::cout << "input detected " << std::endl;
 
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
         glfwSetWindowShouldClose(window, GLFW_TRUE);
+
+    Camera* camera = gEngine->GetCamera();
+
+    //moving the camera
+    glm::quat Rotation = glm::quat(glm::radians(*camera->GetRot()));
+    glm::vec3 Forward = Rotation * glm::vec3(0, 0, -1);
+    glm::vec3 Up      = Rotation * glm::vec3(0, 1, 0);
+    glm::vec3 Right = glm::cross(Forward, Up);
+
+    float speed = 1;
+    if (action == GLFW_PRESS) {
+        if (key ==GLFW_KEY_W)
+            camera->MoveTo(*camera->GetPos() + Forward* speed);
+        if (key ==GLFW_KEY_S)
+            camera->MoveTo(*camera->GetPos() -Forward* speed);
+
+        if (key ==GLFW_KEY_D)
+            camera->MoveTo(*camera->GetPos() + Right* speed);
+        if (key ==GLFW_KEY_A)
+            camera->MoveTo(*camera->GetPos() -Right* speed);
+
+        if (key ==GLFW_KEY_SPACE)
+            camera->MoveTo(*camera->GetPos() + Up* speed);
+        if (key ==GLFW_KEY_LEFT_SHIFT )
+            camera->MoveTo(*camera->GetPos() -Up* speed);
+    }
 }
 
 Engine::Engine()
 {
+    gEngine = this;
+
     //setting F variables from glocal constants
     width = SCREEN_WIDTH;
     height = SCREEN_HEIGHT;
@@ -42,8 +82,9 @@ Engine::Engine()
     if (SetUpOpenGL()== -1)
         exit(EXIT_FAILURE);
 
-    //setting the place ofkey callbacks
+    //setting the place of callbacks
     glfwSetKeyCallback(window, key_callback);
+    glfwSetCursorPosCallback(window,mouse_callback);
 
     //making render pipeline and vertex buffers
     if (Planet::CreatePlanetRenderPipeline() == -1)
@@ -63,8 +104,8 @@ Engine::Engine()
 int Engine::CreateWindow()
 {
     //setting hints
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 5);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     //creating window
@@ -97,35 +138,35 @@ int Engine::SetUpOpenGL()
 int Engine::MakeFragVertProgram(std::string frag_shader_path,std::string vert_shader_path , GLuint& program)
 {
     //laoding shader texts
-    std::optional<std::string>  vertex_shader_text = GetFile(frag_shader_path);
+    std::optional<std::string>  vertex_shader_text = GetFile(vert_shader_path);
     if (!vertex_shader_text.has_value())
-    {std::cerr << "Failed to find " + frag_shader_path + "\n";return -1;}
-
-    std::optional<std::string>  fragment_shader_text = GetFile(vert_shader_path);
-    if (!fragment_shader_text.has_value())
     {std::cerr << "Failed to find " + vert_shader_path + "\n";return -1;}
+
+    std::optional<std::string>  fragment_shader_text = GetFile(frag_shader_path);
+    if (!fragment_shader_text.has_value())
+    {std::cerr << "Failed to find " + frag_shader_path + "\n";return -1;}
     //turning them into c texts
     const char* vertex_shader_Gltext = vertex_shader_text.value().c_str();\
-    const char* fragment_shader_Gltext = vertex_shader_text.value().c_str();
+    const char* fragment_shader_Gltext = fragment_shader_text.value().c_str();
 
     //creating vertex shader
     GLint vertex_shader = glCreateShader(GL_VERTEX_SHADER);
     glShaderSource(vertex_shader, 1,&vertex_shader_Gltext , NULL);
     glCompileShader(vertex_shader);
-    if (FindIfShaderCompiled(vertex_shader) == -1)return -1;
+    if (FindIfShaderCompiled(vertex_shader, vert_shader_path) == -1)return -1;
 
     //creating frag shader
     GLint fragment_shader = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(fragment_shader, 1, &fragment_shader_Gltext, NULL);
     glCompileShader(fragment_shader);
-    if (FindIfShaderCompiled(fragment_shader) == -1)return -1;
+    if (FindIfShaderCompiled(fragment_shader,frag_shader_path) == -1)return -1;
 
     //combining them into a program
     program = glCreateProgram();
     glAttachShader(program, vertex_shader);
     glAttachShader(program, fragment_shader);
     glLinkProgram(program);
-    if (FindIfProgramCompiled(program) == -1)return -1;
+    if (FindIfProgramCompiled(program,vert_shader_path+ " and" + frag_shader_path) == -1)return -1;
 
     //deleting shaders
     glDeleteShader(vertex_shader);
@@ -147,20 +188,20 @@ int Engine::MakeCompProgram(std::string comp_shader_path, GLuint& program)
     GLint comp_shader = glCreateShader(GL_COMPUTE_SHADER);
     glShaderSource(comp_shader, 1,&comp_shader_Gltext , NULL);
     glCompileShader(comp_shader);
-    if (FindIfShaderCompiled(comp_shader) == -1)return -1;
+    if (FindIfShaderCompiled(comp_shader,comp_shader_path) == -1)return -1;
 
     //combining them into a program
     program = glCreateProgram();
     glAttachShader(program, comp_shader);
     glLinkProgram(program);
-    if (FindIfProgramCompiled(program) == -1)return -1;
+    if (FindIfProgramCompiled(program,comp_shader_path) == -1)return -1;
 
     //deleting shaders
     glDeleteShader(comp_shader);
 
     return 0;
 }
-int Engine::FindIfShaderCompiled(GLint shader)
+int Engine::FindIfShaderCompiled(GLint shader,std::string shaderNameOrPath)
 {
     GLint success = 0;
     glGetShaderiv(shader,GL_COMPILE_STATUS,&success);
@@ -173,15 +214,15 @@ int Engine::FindIfShaderCompiled(GLint shader)
 
         glGetShaderInfoLog(shader,logLength,nullptr,log.data());
 
-        std::cout << "Shader compilation failed:\n" << log << std::endl;
+        std::cout << "Shader compilation failed:\n" << log <<"compiling failed on: " + shaderNameOrPath+"\n"<<" good luck with bug fixing, I believe in you \n" << std::endl;
         return -1;
     }
     return 0;
 }
-int Engine::FindIfProgramCompiled(GLint program)
+int Engine::FindIfProgramCompiled(GLint program,std::string shadersNamesOrPaths)
 {
     GLint success = 0;
-    glGetProgramiv(program,GL_COMPILE_STATUS,&success);
+    glGetProgramiv(program,GL_LINK_STATUS,&success);
     if (!success)
     {
         GLint logLength;
@@ -191,7 +232,7 @@ int Engine::FindIfProgramCompiled(GLint program)
 
         glGetProgramInfoLog(program,logLength,nullptr,log.data());
 
-        std::cout << "Shader compilation failed:\n" << log << std::endl;
+        std::cout << "Shader compilation failed:\n" << log << "linking failed on: "+shadersNamesOrPaths+"\n"<<"good luck with bug fixing, I believe in you. \n"<<std::endl;
         return -1;
     }
     return 0;
@@ -199,7 +240,7 @@ int Engine::FindIfProgramCompiled(GLint program)
 
 std::optional<std::string> Engine::GetFile(std::string& path)
 {
-    std::ifstream file(path);
+    std::ifstream file("App/"+path);
 
     if (!file.is_open())
         return std::nullopt;

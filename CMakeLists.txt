@@ -113,6 +113,12 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
         ${CMAKE_SOURCE_DIR}/App/*.h
 )
 
+file(GLOB_RECURSE APP_ASSETS CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/App/*"
+)
+
+list(FILTER APP_ASSETS EXCLUDE REGEX "\\.(cpp|h)$")
+
 if(NOT SOURCES)
     message(FATAL_ERROR
             "No .cpp files found under ${SOURCES} "
@@ -148,18 +154,14 @@ target_link_libraries(Planet_Maker PRIVATE
         rmlui_core
 )
 
-add_custom_command(TARGET Planet_Maker POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E echo "Copying runtime files..."
-
+add_custom_target(CopyAssets
+        COMMAND ${CMAKE_COMMAND} -E rm -rf
+        "$<TARGET_FILE_DIR:Planet_Maker>/App"
         COMMAND ${CMAKE_COMMAND}
         "-DSRC_DIR=${CMAKE_SOURCE_DIR}/App"
         "-DDEST_DIR=$<TARGET_FILE_DIR:Planet_Maker>/App"
         -P "${CMAKE_SOURCE_DIR}/cmake/CopyNonCppFiles.cmake"
-
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_FILE:OpenAL::OpenAL>
-        $<TARGET_FILE_DIR:Planet_Maker>
-
-        COMMAND ${CMAKE_COMMAND} -E echo "Runtime files copied."
-        VERBATIM
+        SOURCES ${APP_ASSETS}
 )
+
+add_dependencies(Planet_Maker CopyAssets)
