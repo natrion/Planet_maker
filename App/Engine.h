@@ -136,10 +136,11 @@ class Planet
 
         //comipiles shader creates shader and creates programs and finds unifrom locations
         static int  CreatePlanetRenderPipeline();
-        static std::vector<int> CreatePlanetChunkIndices(unsigned int chunkSideVertexes);
+        static std::vector<unsigned int> CreatePlanetChunkIndices(unsigned int chunkSideVertexes);
+        inline static int IndicesNumber;
+
         static int  CreatePlanetVOB_VAB_EBO();
         static int FindPlanetUnifromLocationsAndBuffers();
-
         //chnages side of cube id to its normal vector
         static glm::vec3 FromSideIDToVector(int sideId);
         glm::vec3 ToPlanetRelPos(glm::vec3 RealPos);
@@ -201,6 +202,7 @@ public:
     void RotateTo(glm::vec3 rot);
     void ChangeToPerspective(float nearPlane, float farPlane,float fov);
     void ChangeToorthOgraphic(float orthographicSize,float nearPlane, float farPlane);
+    void UpdateCamera();
     //all of mthese also changes wiew matrix and projection matrix
 
     //--------------get functions------------------
@@ -269,6 +271,9 @@ public:
     static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
     //mouse callback
     static void mouse_callback(GLFWwindow* window, double xpos, double ypos);
+    //widow resize callback
+    static void Frame_buffer_Resize_Callback(GLFWwindow* window, int width, int height);
+    int width = 1300, height =1000;
     //-----------------GET and ADD functions-----------------
     //gets the camera
     Camera* GetCamera();
@@ -289,12 +294,14 @@ public:
     static void ClearAllErrors(int line ,const char* function);
 
     double mouseX = 0; double mouseY= 0;
+
+
 private:
     unsigned int uniqeIDCoiunter;
     std::map<unsigned int,Planet*> planets;
 
     Camera* camera;
-    int width = 1300, height =1000;
+
     int deltaTime = 0;
 
     GLFWwindow* window;

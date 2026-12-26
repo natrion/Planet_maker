@@ -3,6 +3,7 @@
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/gtx/io.hpp"
 //----------Get function ---------------------------------
+
 glm::vec3* Camera::GetPos()
 {
     return &pos;
@@ -70,6 +71,11 @@ Camera::Camera(glm::vec3 new_pos,glm::vec3 new_rot,float new_nearPlane, float ne
 }
 //-------------------camera change-------------------
 //first cahnges the camera inf and then changes the matrix
+void Camera::UpdateCamera() {
+    CreateProjectionMatrix();
+    CreateViewMatrix();
+    CreateFrustum();
+}
 void Camera::MoveTo(glm::vec3 newPos) {
     pos = newPos;
     CreateViewMatrix();

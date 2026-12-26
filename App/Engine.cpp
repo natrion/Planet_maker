@@ -59,6 +59,15 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
         camera->MoveTo(*camera->GetPos() -Up* speed);
 
 }
+void Engine::Frame_buffer_Resize_Callback(GLFWwindow* window, int width, int height) {
+    gEngine->width = width;
+    gEngine->height = height;
+    //setting wiewport and clearing the frame buffer
+    glfwGetFramebufferSize(window, &width, &height);
+    glViewport(0,0,width,height);
+
+    gEngine->camera->UpdateCamera();
+}
 
 Engine::Engine()
 {
@@ -89,6 +98,7 @@ Engine::Engine()
     //setting the place of callbacks
     glfwSetKeyCallback(window, key_callback);
     glfwSetCursorPosCallback(window,mouse_callback);
+    glfwSetFramebufferSizeCallback(window,Frame_buffer_Resize_Callback);
 
     //making render pipeline and vertex buffers
     if (Planet::CreatePlanetRenderPipeline() == -1)
@@ -261,16 +271,13 @@ void Engine::StartGame()
 }
 void Engine::StartLoop()
 {
+
     while (!glfwWindowShouldClose(window))
     {
+        glClear(GL_COLOR_BUFFER_BIT);
+
         //geting varibales
         deltaTime = glfwGetTime();
-        glfwGetWindowSize(window,&width, &height);
-
-        //setting wiewport and clearing the frame buffer
-        glfwGetFramebufferSize(window, &width, &height);
-        glViewport(0,0,width,height);
-        glClear(GL_COLOR_BUFFER_BIT);
 
         //updating game logic
         UpdateGame();
@@ -323,6 +330,7 @@ void Engine::UpdateGame() {
 
 }
 void Engine::Render() {
+
 
     //rendering all planets
     auto it = planets.begin();

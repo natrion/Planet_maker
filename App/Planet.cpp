@@ -3,10 +3,11 @@
 
 
 //-------------------------------------------drawing  creting vertex data, and setting up shaders------------------------
-std::vector<int> Planet::CreatePlanetChunkIndices(unsigned int chunkSideVertexes) {
+std::vector<unsigned int> Planet::CreatePlanetChunkIndices(unsigned int chunkSideVertexes) {
     int planetChunkIndicesLenght = (chunkSideVertexes-1)*(chunkSideVertexes-1)*6;
+    Planet::IndicesNumber = planetChunkIndicesLenght;
 
-    std::vector<int> planetChunkIndices = std::vector<int>(planetChunkIndicesLenght);
+    std::vector<unsigned int> planetChunkIndices = std::vector<unsigned int>(planetChunkIndicesLenght);
     int i = 0;
     for (unsigned int x = 0; x < chunkSideVertexes-1; x++) {
         for (unsigned int y = 0; y < chunkSideVertexes-1; y++) {
@@ -39,8 +40,8 @@ int Planet::CreatePlanetVOB_VAB_EBO()
 
     glGenBuffers(1, &Planet::planetEBO);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, Planet::planetEBO);
-    std::vector<int> planetChunkIndices = Planet::CreatePlanetChunkIndices(CHUNK_SIDE_VERTEXES);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER,sizeof(float)*planetChunkIndices.size(), planetChunkIndices.data(),GL_STATIC_DRAW);
+    std::vector<unsigned int> planetChunkIndices = Planet::CreatePlanetChunkIndices(CHUNK_SIDE_VERTEXES);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,sizeof(unsigned int)*planetChunkIndices.size(), planetChunkIndices.data(),GL_STATIC_DRAW);
     return 1;
 }
 int Planet::CreatePlanetRenderPipeline()
@@ -125,7 +126,7 @@ void Chunk::Draw() {
     //setting  uplafing vertex data
     glBufferData(GL_ARRAY_BUFFER, vertexes.size() * sizeof(perVertexInf) , &vertexes, GL_STATIC_DRAW);
     //drawing
-    glDrawArrays(GL_TRIANGLES,0,vertexes.size());
+    glDrawElements(GL_TRIANGLES,Planet::IndicesNumber , GL_UNSIGNED_INT, nullptr);
 }
 
 glm::vec3 Planet::FromSideIDToVector(int sideID) {
