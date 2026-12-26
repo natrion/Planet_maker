@@ -29,13 +29,13 @@ glm::mat4& Camera::GetViewMatrix(bool isForGPUDrawing)
 //-------- matrix creation---------------------
 void Camera::CreateProjectionMatrix() {
 
-    if (isOrthographic) {
+    if (!isOrthographic) {
         glm::ivec2* viewportSize = gEngine->GetWiewportSize();
         float aspectRatio = viewportSize->x / viewportSize->y;
         projectionMatrix = glm::perspective(glm::radians(fov),aspectRatio,nearPlane,farPlane);
     }else {
         glm::ivec2* viewportSize = gEngine->GetWiewportSize();
-        float aspectRatioX = viewportSize->x / viewportSize->y;
+        float aspectRatioX = (float)viewportSize->x / (float)viewportSize->y;
         glm::vec2 orthoSize = glm::vec2(sqrt(orthographicSize*aspectRatioX),
             sqrt(orthographicSize/aspectRatioX));
         projectionMatrix = glm::ortho(orthoSize.x/2,orthoSize.x/2,orthoSize.y/2,orthoSize.y/2);
@@ -75,8 +75,8 @@ void Camera::MoveTo(glm::vec3 newPos) {
     CreateViewMatrix();
     CreateFrustum();
 }
-void Camera::RotateTo(glm::vec3 newPos) {
-    pos = newPos;
+void Camera::RotateTo(glm::vec3 newRot) {
+    rot = newRot;
     CreateViewMatrix();
     CreateFrustum();
 }

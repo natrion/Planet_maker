@@ -5,6 +5,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <glm/gtx/string_cast.hpp>
 
 void Engine::error_callback(int error, const char* description)
 {
@@ -19,8 +20,9 @@ void Engine::mouse_callback(GLFWwindow* window, double xpos, double ypos)
         Camera* camera = gEngine->GetCamera();
         glm::vec3* cameraRot = camera->GetRot();
 
-        camera->RotateTo(*cameraRot  + glm::vec3(mausChange.x,mausChange.y,0) );
+        camera->RotateTo(*cameraRot  + glm::vec3(-mausChange.y,-mausChange.x,0) );
         gEngine->mouseX = xpos; gEngine->mouseY = ypos;
+
     }
 }
 void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
@@ -32,6 +34,7 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
 
     Camera* camera = gEngine->GetCamera();
 
+
     //moving the camera
     glm::quat Rotation = glm::quat(glm::radians(*camera->GetRot()));
     glm::vec3 Forward = Rotation * glm::vec3(0, 0, -1);
@@ -39,22 +42,22 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
     glm::vec3 Right = glm::cross(Forward, Up);
 
     float speed = 1;
-    if (action == GLFW_PRESS) {
-        if (key ==GLFW_KEY_W)
-            camera->MoveTo(*camera->GetPos() + Forward* speed);
-        if (key ==GLFW_KEY_S)
-            camera->MoveTo(*camera->GetPos() -Forward* speed);
 
-        if (key ==GLFW_KEY_D)
-            camera->MoveTo(*camera->GetPos() + Right* speed);
-        if (key ==GLFW_KEY_A)
-            camera->MoveTo(*camera->GetPos() -Right* speed);
+    if (key ==GLFW_KEY_W)
+        camera->MoveTo(*camera->GetPos() + Forward* speed);
+    if (key ==GLFW_KEY_S)
+        camera->MoveTo(*camera->GetPos() -Forward* speed);
 
-        if (key ==GLFW_KEY_SPACE)
-            camera->MoveTo(*camera->GetPos() + Up* speed);
-        if (key ==GLFW_KEY_LEFT_SHIFT )
-            camera->MoveTo(*camera->GetPos() -Up* speed);
-    }
+    if (key ==GLFW_KEY_D)
+        camera->MoveTo(*camera->GetPos() + Right* speed);
+    if (key ==GLFW_KEY_A)
+        camera->MoveTo(*camera->GetPos() -Right* speed);
+
+    if (key ==GLFW_KEY_SPACE)
+        camera->MoveTo(*camera->GetPos() + Up* speed);
+    if (key ==GLFW_KEY_LEFT_SHIFT )
+        camera->MoveTo(*camera->GetPos() -Up* speed);
+
 }
 
 Engine::Engine()
@@ -71,6 +74,7 @@ Engine::Engine()
         std::cerr << "Failed to initialize GLFW\n";
         exit(EXIT_FAILURE);
     }
+
     //setting error callback
     glfwSetErrorCallback(error_callback);
 
@@ -91,7 +95,7 @@ Engine::Engine()
         exit(EXIT_FAILURE);
 
     camera = new Camera(
-        glm::vec3(0,0,0),glm::vec3(0,0,0),
+        glm::vec3(0,15,0),glm::vec3(0,0,0),
         0.01,10000,
         90,0,false );
     //starts game logic
@@ -132,6 +136,8 @@ int Engine::SetUpOpenGL()
         std::cerr << "Failed to initialize GLAD\n";
         return -1;
     }
+    //debuging
+    glEnable(GL_DEBUG_OUTPUT);
 }
 
 
@@ -251,7 +257,7 @@ std::optional<std::string> Engine::GetFile(std::string& path)
 
 void Engine::StartGame()
 {
-    Planet* planet = new Planet(1000,40);
+    Planet* planet = new Planet(10,40);
 }
 void Engine::StartLoop()
 {
@@ -299,6 +305,22 @@ void Engine::UpdateGame() {
         planet->AjustToCameraPos(camera);
         ++it;
     }
+    //debuging
+    it = planets.begin();
+    Planet* planet = it->second;
+    /*
+    std::cout<<"planet transform Pos: "<<glm::to_string(planet->transform.pos.vector)<<"\n"<<
+               "planet transform Rot: "<<glm::to_string(planet->transform.rot.vector) <<"\n"<<
+               "planet transform Scale: "<<glm::to_string(planet->transform.scale.vector)<<"\n"<<
+               "planet transform matrix: "<< glm::to_string(planet->transform.matrix)<<"\n"
+    <<std::endl;*/
+    /*    std::cout<<"camera Pos: "<<glm::to_string(*camera->GetPos())<<"\n"<<
+               "camera Rot: "<<glm::to_string(*camera->GetRot()) <<"\n"<<
+               "camera projection matrix: "<<glm::to_string(camera->GetProjectionMatrix(true))<<"\n"<<
+               "camera wiew matrix: "<< glm::to_string(camera->GetViewMatrix(true))<<"\n"
+    <<std::endl;*/
+
+
 }
 void Engine::Render() {
 
@@ -318,3 +340,18 @@ unsigned int Engine::GetNewUniqeId() {
     uniqeIDCoiunter++;
     return uniqeIDCoiunter;
 }
+void Engine::ClearAllErrors(int line ,const char* function) {
+
+    std::string fun(function);
+
+    while (true)
+    {
+        int error = glGetError();
+        if ( error !=GL_NO_ERROR) {
+            std::cout << "gl error in "+fun+ " at line "<<line<< ": " << error<<std::endl ;
+        }
+        else
+            return;
+    }
+}
+

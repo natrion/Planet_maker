@@ -125,5 +125,5 @@ void main()
 
     vec3 spherePos = FindVertexPos(int(gl_LocalInvocationID.x), chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
 
-    vertices[gl_LocalInvocationID.x].height = snoise(spherePos);
+    vertices[gl_LocalInvocationID.x].height = 0;//snoise(spherePos);
 }

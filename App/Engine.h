@@ -52,7 +52,6 @@ class Camera;
 struct perVertexInf
 {
     float height;//height from r
-    vec2 uv;
 };
 class Transform {
     public:
@@ -107,7 +106,7 @@ class Chunk
     private:
         bool isVisible;
         bool childrenVisible;
-        bool wasCalculated;
+        bool hasCalculatedVertexes;
         std::vector<Chunk*> children;
         Chunk* parent;
         // 0 right(1,0,0); 1 left(-1,0,0);2 up (0,1,0); 3 down (0,-1,0); 4 front(0,0,1); 5 back (0,0,-1)
@@ -126,7 +125,7 @@ class Planet
 {
     public:
         //creates planet class sets radius creates 6 sides
-        Planet(float size,float MaxHeight);
+        Planet(float radius,float MaxHeight);
         //renders all sides
         void Render();
         //
@@ -184,6 +183,7 @@ class Planet
         int GetId();
     private:
 
+        float radius;
         //its uniqe id insade map
         int id;
 
@@ -286,6 +286,7 @@ public:
     static std::optional<std::string> GetFile(std::string& path);
     static int FindIfShaderCompiled(GLint shader, std::string shaderNameOrPath);
     static int FindIfProgramCompiled(GLint program,std::string shadersNamesOrPaths);
+    static void ClearAllErrors(int line ,const char* function);
 
     double mouseX = 0; double mouseY= 0;
 private:
@@ -299,3 +300,5 @@ private:
     GLFWwindow* window;
 };
 extern Engine* gEngine;
+
+#define CLEAR_ERRORS() Engine::ClearAllErrors(__LINE__,__func__);
