@@ -19,7 +19,7 @@ vec3 FindVertexPos(int vertexID,uint chunkSideVertex,vec2 chunkPos,float chunkSi
     ivec2 vertexPosInPlane = ivec2(vertexID%int(chunkSideVertex),floor(vertexID/int(chunkSideVertex)));
 
     //getting cube side position insade of the teortical cube
-    vec2 CubPlainPos = chunkPos + vertexPosInPlane * chunkSize;
+    vec2 CubPlainPos = chunkPos + (vec2(vertexPosInPlane.x,vertexPosInPlane.y )/float(chunkSideVertex)) * chunkSize;
 
     //getting the pos of the vertex but pretendinf g that the sphere is a cube
     vec3 cubePos =chunkOrientation== vec3(1,0,0) ?  vec3(planetRadius,CubPlainPos.x,CubPlainPos.y): vec3(0,0,0)//X
@@ -30,12 +30,12 @@ vec3 FindVertexPos(int vertexID,uint chunkSideVertex,vec2 chunkPos,float chunkSi
     +chunkOrientation== vec3(0,0,-1) ?  vec3(CubPlainPos.x,CubPlainPos.y,-planetRadius): vec3(0,0,0);//-Z
 
     //returning the actual point on the sphere(planet)
-    return  normalize(cubePos)* planetRadius;
+    return  cubePos;//normalize(cubePos)* planetRadius;
 }
 void main()
 {
     vec3 spherePos = FindVertexPos(gl_VertexID, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
-    vec3 PlanetPos = spherePos*  (planetRadius/(planetRadius+height));
+    vec3 PlanetPos = spherePos*  ((planetRadius+height) / planetRadius);
 
     gl_Position = cameraProjectionMatrix * cameraViewMatrix * planetTransformMatrix * vec4(PlanetPos, 1.0);
     uv = vec2(gl_VertexID%int(chunkSideVertex),floor(gl_VertexID/int(chunkSideVertex)));
