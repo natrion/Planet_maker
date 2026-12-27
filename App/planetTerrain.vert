@@ -27,17 +27,17 @@ vec3 FindVertexPos(int vertexID,uint chunkSideVertex,vec2 chunkPos,float chunkSi
     vec3 cubePos = vec3(0,0,0);
 
     if(chunkOrientation== 0)
-    cubePos = vec3(1,CubPlainPos.y,CubPlainPos.x);
+    cubePos = vec3(planetRadius,CubPlainPos.y,CubPlainPos.x);
     else if(chunkOrientation== 1)
-    cubePos =  vec3(-1,CubPlainPos.x,CubPlainPos.y);
+    cubePos =  vec3(-planetRadius,CubPlainPos.x,CubPlainPos.y);
     else if(chunkOrientation== 2 )
-    cubePos = vec3(CubPlainPos.x,1,CubPlainPos.y);
+    cubePos = vec3(CubPlainPos.x,planetRadius,CubPlainPos.y);
     else if(chunkOrientation == 3)
-    cubePos =vec3(CubPlainPos.y,-1,CubPlainPos.x);
+    cubePos =vec3(CubPlainPos.y,-planetRadius,CubPlainPos.x);
     else if(chunkOrientation == 4)
-    cubePos =vec3(CubPlainPos.y,CubPlainPos.x,1);
+    cubePos =vec3(CubPlainPos.y,CubPlainPos.x,planetRadius);
     else if(chunkOrientation == 5)
-    cubePos =vec3(CubPlainPos.x,CubPlainPos.y,-1);
+    cubePos =vec3(CubPlainPos.x,CubPlainPos.y,-planetRadius);
 
     //returning the actual point on the sphere(planet)
     return  cubePos;//normalize(cubePos)* planetRadius;

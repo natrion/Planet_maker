@@ -148,6 +148,13 @@ int Engine::SetUpOpenGL()
     }
     //debuging
     glEnable(GL_DEBUG_OUTPUT);
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CCW);
 }
 
 
@@ -274,7 +281,7 @@ void Engine::StartLoop()
 
     while (!glfwWindowShouldClose(window))
     {
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         //geting varibales
         deltaTime = glfwGetTime();

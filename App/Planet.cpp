@@ -130,19 +130,20 @@ void Chunk::Draw() {
 
 //------------------using prevois function like draw or caluclate vertexes in other higer functions-------------------------
 
-Planet::Planet(float radius, float MaxHeight):
+Planet::Planet(float radius_in, float MaxHeight_in):
 transform(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1)),
-sides(std::array<Chunk,6>{Chunk(0,radius,glm::vec2(0,0),this),
-    Chunk(1,radius,glm::vec2(0,0),this),
-    Chunk(2,radius,glm::vec2(0,0),this),
-    Chunk(3,radius,glm::vec2(0,0),this),
-    Chunk(4,radius,glm::vec2(0,0),this),
-    Chunk(5,radius,glm::vec2(0,0),this)
+sides(std::array<Chunk,6>{Chunk(0,radius_in*2,glm::vec2(0,0),this),
+    Chunk(1,radius_in*2,glm::vec2(0,0),this),
+    Chunk(2,radius_in*2,glm::vec2(0,0),this),
+    Chunk(3,radius_in*2,glm::vec2(0,0),this),
+    Chunk(4,radius_in*2,glm::vec2(0,0),this),
+    Chunk(5,radius_in*2,glm::vec2(0,0),this)
 })
 {
     id = gEngine->GetNewUniqeId();
     gEngine->AddPlanet(this);
-    maxHeight = MaxHeight;
+    maxHeight = MaxHeight_in;
+    radius = radius_in;
 }
 
 Chunk::Chunk(int new_side, float new_size, glm::vec2 new_relPos, Planet *new_planet) {
@@ -189,15 +190,17 @@ void Chunk::AjustToCameraPos(Camera *camera) {
 void Planet::Render() {
     ///binding values and uploadingunifroms that dosnt change across chunks in 1 planet
     glUseProgram(Planet::VertFragProgram);
-    glUniform1f(Planet::FV_planetRadius_uniformLocation,transform.scale.vector.x);
+    glUniform1f(Planet::FV_planetRadius_uniformLocation,radius);
     glUniformMatrix4fv(Planet::FV_cameraViewMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetViewMatrix(true)) );
     glUniformMatrix4fv(Planet::FV_cameraProjectionMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetProjectionMatrix(true)) );
     glUniformMatrix4fv(Planet::FV_planetTransformMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( transform.GetMatrix() )) ;
 
-    //binfing VBO
-    glBindBuffer(GL_ARRAY_BUFFER, Planet::planetVBO);
-    //binding EBO
-    glBindVertexArray(Planet::planetEBO);
+    //binfing EBO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,Planet::planetEBO );
+    //binding VAB
+    glBindVertexArray(Planet::planetVAO);
+    //binding VBO
+    glBindBuffer(GL_ARRAY_BUFFER,Planet::planetVBO );
 
     for (int i=0;i<6;i++)
         sides[i].Render();
