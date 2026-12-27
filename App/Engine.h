@@ -36,7 +36,7 @@ constexpr int CHUNK_SIDE_SUB_DEVISION = 3;
 //the number of side vertex in each chunk
 constexpr int CHUNK_SIDE_VERTEXES = 100;
 //the smallest possible vjunk size (determens the smalest possible chunk that can be created)
-constexpr float SMALLEST_POSSIBLE_CHUNK_SIZE = 50.0f;
+constexpr float SMALLEST_POSSIBLE_CHUNK_SIZE = 10.0f;
 // chunk subdivides into smalled chunks when player is closer then chunk size * DISTANCE_LOAD_SUB_CHUNKS_MUL
 constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2.0;
 
@@ -124,6 +124,7 @@ class Chunk
 class Planet
 {
     public:
+        float radius;
         //creates planet class sets radius creates 6 sides
         Planet(float radius,float MaxHeight);
         //renders all sides
@@ -182,8 +183,6 @@ class Planet
         float GetRadius();
         int GetId();
     private:
-
-        float radius;
         //its uniqe id insade map
         int id;
 
@@ -272,6 +271,9 @@ public:
     static void mouse_callback(GLFWwindow* window, double xpos, double ypos);
     //widow resize callback
     static void Frame_buffer_Resize_Callback(GLFWwindow* window, int width, int height);
+    //mouse scrolling callback
+    static void Scroll_Callback(GLFWwindow* window, double xOffset, double yOffset);
+
     int width = 1300, height =1000;
     //-----------------GET and ADD functions-----------------
     //gets the camera
@@ -293,7 +295,9 @@ public:
     static void ClearAllErrors(int line ,const char* function);
 
     double mouseX = 0; double mouseY= 0;
-
+    //for testing
+    float speed = 1 ;
+    bool magicTestingCameraOn = false;
 
 private:
     unsigned int uniqeIDCoiunter;

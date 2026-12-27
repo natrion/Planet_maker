@@ -15,9 +15,16 @@ void Engine::error_callback(int error, const char* description)
 void Engine::mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
     // xpos and ypos are the current cursor position
+
     if (xpos!=gEngine->mouseX || gEngine->mouseY !=ypos ) {
         glm::vec2 mausChange = glm::vec2(xpos - gEngine->mouseX, ypos - gEngine->mouseY) ;
-        Camera* camera = gEngine->GetCamera();
+
+        Camera* camera = nullptr;
+        if (gEngine->magicTestingCameraOn)
+            camera = gEngine->GetCamera()->testingCamera;
+        else
+            camera = gEngine->GetCamera();
+
         glm::vec3* cameraRot = camera->GetRot();
 
         camera->RotateTo(*cameraRot  + glm::vec3(-mausChange.y,-mausChange.x,0) );
@@ -27,21 +34,49 @@ void Engine::mouse_callback(GLFWwindow* window, double xpos, double ypos)
 }
 void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-    std::cout << "input detected " << std::endl;
-
+    //closing app
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
         glfwSetWindowShouldClose(window, GLFW_TRUE);
 
-    Camera* camera = gEngine->GetCamera();
+    ///turning magic testing camera on and off
+    if (action == GLFW_PRESS && key ==GLFW_KEY_M)
+    {
+        gEngine->magicTestingCameraOn = !gEngine->magicTestingCameraOn;
+
+        if (gEngine->magicTestingCameraOn ) {
+            Camera* camera = gEngine->GetCamera();
+
+            if (camera->testingCamera == nullptr) {
+                camera->testingCamera = new Camera(*camera->GetPos(),*camera->GetRot(),0.1, 10000,90,0,false);
+            }else {
+                camera->testingCamera->MoveTo(*camera->GetPos());
+                camera->testingCamera->RotateTo(*camera->GetRot());
+            }
+
+            camera->HasTestingCamera = true;
+        }else {
+            Camera* camera = gEngine->GetCamera();
+            camera->HasTestingCamera = false;
+        }
+
+    }
 
 
-    //moving the camera
+    //----getting camera
+    Camera* camera = nullptr;
+
+    if (gEngine->magicTestingCameraOn)
+        camera = gEngine->GetCamera()->testingCamera;
+    else
+        camera = gEngine->GetCamera();
+
+    //moving the camera-------
     glm::quat Rotation = glm::quat(glm::radians(*camera->GetRot()));
     glm::vec3 Forward = Rotation * glm::vec3(0, 0, -1);
     glm::vec3 Up      = Rotation * glm::vec3(0, 1, 0);
     glm::vec3 Right = glm::cross(Forward, Up);
 
-    float speed = 1;
+    float speed = gEngine->speed;
 
     if (key ==GLFW_KEY_W)
         camera->MoveTo(*camera->GetPos() + Forward* speed);
@@ -58,6 +93,7 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
     if (key ==GLFW_KEY_LEFT_SHIFT )
         camera->MoveTo(*camera->GetPos() -Up* speed);
 
+
 }
 void Engine::Frame_buffer_Resize_Callback(GLFWwindow* window, int width, int height) {
     gEngine->width = width;
@@ -68,7 +104,10 @@ void Engine::Frame_buffer_Resize_Callback(GLFWwindow* window, int width, int hei
 
     gEngine->camera->UpdateCamera();
 }
-
+void Engine::Scroll_Callback (GLFWwindow* window, double xOffset, double yOffset)
+{
+    gEngine->speed += yOffset;
+}
 Engine::Engine()
 {
     gEngine = this;
@@ -99,15 +138,13 @@ Engine::Engine()
     glfwSetKeyCallback(window, key_callback);
     glfwSetCursorPosCallback(window,mouse_callback);
     glfwSetFramebufferSizeCallback(window,Frame_buffer_Resize_Callback);
+    glfwSetScrollCallback(window,Scroll_Callback);
 
     //making render pipeline and vertex buffers
     if (Planet::CreatePlanetRenderPipeline() == -1)
         exit(EXIT_FAILURE);
 
-    camera = new Camera(
-        glm::vec3(0,15,0),glm::vec3(0,0,0),
-        0.01,10000,
-        90,0,false );
+
     //starts game logic
     StartGame();
 
@@ -155,6 +192,7 @@ int Engine::SetUpOpenGL()
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
     glFrontFace(GL_CCW);
+    return 0;
 }
 
 
@@ -274,7 +312,12 @@ std::optional<std::string> Engine::GetFile(std::string& path)
 
 void Engine::StartGame()
 {
-    Planet* planet = new Planet(10,40);
+    camera = new Camera(
+        glm::vec3(0,1400,0),glm::vec3(0,0,0),
+        0.01,10000,
+        90,0,false );
+
+    Planet* planet = new Planet(1000,40);
 }
 void Engine::StartLoop()
 {
@@ -337,7 +380,6 @@ void Engine::UpdateGame() {
 
 }
 void Engine::Render() {
-
 
     //rendering all planets
     auto it = planets.begin();

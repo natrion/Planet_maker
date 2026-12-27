@@ -138,7 +138,7 @@ void Chunk::Draw() {
 
 //------------------using prevois function like draw or caluclate vertexes in other higer functions-------------------------
 
-Planet::Planet(float radius_in, float MaxHeight_in):
+Planet::Planet(float radius_in, float MaxHeight_in):radius(radius_in),
 transform(glm::vec3(0,0,0),glm::vec3(0,0,0),glm::vec3(1,1,1)),
 sides(std::array<Chunk,6>{Chunk(0,radius_in*2,glm::vec2(0,0),this),
     Chunk(1,radius_in*2,glm::vec2(0,0),this),
@@ -151,7 +151,6 @@ sides(std::array<Chunk,6>{Chunk(0,radius_in*2,glm::vec2(0,0),this),
     id = gEngine->GetNewUniqeId();
     gEngine->AddPlanet(this);
     maxHeight = MaxHeight_in;
-    radius = radius_in;
 }
 
 Chunk::Chunk(int new_side, float new_size, glm::vec2 new_relPos, Planet *new_planet) {
@@ -258,15 +257,13 @@ void Chunk::FindBoundingSphere() {
     boundingSphereR =  glm::distance(cor1,cor2);
 }
 bool Chunk::CanChunkBeSeen(Camera* camera) {
-    return true;
     return camera->IsBoundingSphereVisible(boundingSphereRelPos,boundingSphereR);
 }
 bool Chunk::ShouldChunkBeSubdivided(Camera* camera) {
-    return false;
-    bool shouldIt = glm::distance(
+    float distance =  glm::distance(
         planet->ToPlanetRelPos(*camera->GetPos())
-        ,boundingSphereRelPos )
-    <size * DISTANCE_LOAD_SUB_CHUNKS_MUL;
+        ,boundingSphereRelPos );
+    bool shouldIt =distance <size * DISTANCE_LOAD_SUB_CHUNKS_MUL;
     bool isOnSmallestSize = size / CHUNK_SIDE_SUB_DEVISION <= SMALLEST_POSSIBLE_CHUNK_SIZE;
     return shouldIt && !isOnSmallestSize;
 }
@@ -278,8 +275,8 @@ void Chunk::CreateChildren()
 {
     int subDivHalf = floor(CHUNK_SIDE_SUB_DEVISION/2);
 
-    for (int x=-subDivHalf;x<subDivHalf;x++) {
-        for (int y=-subDivHalf;y<subDivHalf;y++) {
+    for (int x=-subDivHalf;x<subDivHalf+1;x++) {
+        for (int y=-subDivHalf;y<subDivHalf+1;y++) {
             glm::vec2 relPosChange = glm::vec2(x* size /CHUNK_SIDE_SUB_DEVISION,
                                             y* size /CHUNK_SIDE_SUB_DEVISION );
             Chunk* new_child = new Chunk(side,
