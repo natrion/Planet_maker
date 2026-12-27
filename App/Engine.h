@@ -142,7 +142,6 @@ class Planet
         static int  CreatePlanetVOB_VAB_EBO();
         static int FindPlanetUnifromLocationsAndBuffers();
         //chnages side of cube id to its normal vector
-        static glm::vec3 FromSideIDToVector(int sideId);
         glm::vec3 ToPlanetRelPos(glm::vec3 RealPos);
 
         inline static GLuint VertFragProgram;

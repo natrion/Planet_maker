@@ -100,8 +100,7 @@ void Chunk::CalculateChunkVertexes() {
     //setting unifroms
     glUniform2f(Planet::C_chunkPos_uniformLocation,relPos.x,relPos.y);
     glUniform1f(Planet::C_chunkSize_uniformLocation,size);
-    glm::vec3 sideVec = Planet::FromSideIDToVector(side);
-    glUniform3f(Planet::C_chunkOrientation_uniformLocation,sideVec.x,sideVec.y,sideVec.z);
+    glUniform1i(Planet::C_chunkOrientation_uniformLocation,side);
 
     //dispatching comp shader
     glDispatchCompute(ceil((CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES)/DISPATCH_GROUP_SIZE)
@@ -120,8 +119,7 @@ void Chunk::Draw() {
     //setting unifroms
     glUniform2f(Planet::FV_chunkPos_uniformLocation,relPos.x,relPos.y);
     glUniform1f(Planet::FV_chunkSize_uniformLocation,size);
-    glm::vec3 sideVec = Planet::FromSideIDToVector(side);
-    glUniform3f(Planet::FV_chunkOrientation_uniformLocation,sideVec.x,sideVec.y,sideVec.z);
+    glUniform1i(Planet::FV_chunkOrientation_uniformLocation,side);
 
     //setting  uplafing vertex data
     glBufferData(GL_ARRAY_BUFFER, vertexes.size() * sizeof(perVertexInf) , &vertexes, GL_STATIC_DRAW);
@@ -129,21 +127,6 @@ void Chunk::Draw() {
     glDrawElements(GL_TRIANGLES,Planet::IndicesNumber , GL_UNSIGNED_INT, nullptr);
 }
 
-glm::vec3 Planet::FromSideIDToVector(int sideID) {
-    if (sideID==0)
-    {return glm::vec3(1,0,0);}
-    else if (sideID==1)
-    {return glm::vec3(-1,0,0);}
-    else if (sideID==2)
-    {return glm::vec3(0,1,0);}
-    else if (sideID==3)
-    {return glm::vec3(0,-1,0);}
-    else if (sideID==4)
-    {return glm::vec3(0,0,1);}
-    else if (sideID==5)
-    {return glm::vec3(0,0,-1);}
-
-}
 
 //------------------using prevois function like draw or caluclate vertexes in other higer functions-------------------------
 
