@@ -92,29 +92,37 @@ int Planet::FindPlanetUnifromLocationsAndBuffers() {
     //--------creatting  buffer for the compute engine--------------------
     glCreateBuffers(1,&Planet::planetTerrainCompOut);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompOut);
+    glBufferData(GL_SHADER_STORAGE_BUFFER,CHUNK_SIDE_VERTEXES * CHUNK_SIDE_VERTEXES * sizeof(perVertexInf),nullptr,GL_DYNAMIC_COPY);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,Planet::planetTerrainCompOut);
+
     CLEAR_ERRORS();
     return 0;
 }
 void Chunk::CalculateChunkVertexes() {
 
+    CLEAR_ERRORS();
     //setting unifroms
     glUniform2f(Planet::C_chunkPos_uniformLocation,relPos.x,relPos.y);
     glUniform1f(Planet::C_chunkSize_uniformLocation,size);
     glUniform1i(Planet::C_chunkOrientation_uniformLocation,side);
-
+    CLEAR_ERRORS();
     //dispatching comp shader
-    glDispatchCompute(ceil((CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES)/DISPATCH_GROUP_SIZE)
+    glDispatchCompute(ceil((float(CHUNK_SIDE_VERTEXES)*float(CHUNK_SIDE_VERTEXES))/float(DISPATCH_GROUP_SIZE))
         ,1,1);
+    CLEAR_ERRORS();
     glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
 
+    CLEAR_ERRORS();
     //retriving the data
     vertexes = std::array<perVertexInf,CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES>();
     glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,0,
         vertexes.size()*sizeof(perVertexInf),vertexes.data());
 
     hasCalculatedVertexes = true;
+    CLEAR_ERRORS();
 
 }
+
 void Chunk::Draw() {
     //setting unifroms
     glUniform2f(Planet::FV_chunkPos_uniformLocation,relPos.x,relPos.y);
@@ -122,7 +130,7 @@ void Chunk::Draw() {
     glUniform1i(Planet::FV_chunkOrientation_uniformLocation,side);
 
     //setting  uplafing vertex data
-    glBufferData(GL_ARRAY_BUFFER, vertexes.size() * sizeof(perVertexInf) , &vertexes, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, vertexes.size() * sizeof(perVertexInf) , vertexes.data(), GL_STATIC_DRAW);
     //drawing
     glDrawElements(GL_TRIANGLES,Planet::IndicesNumber , GL_UNSIGNED_INT, nullptr);
 }
@@ -159,7 +167,7 @@ void Planet::AjustToCameraPos(Camera *camera) {
 
     //prepering for potencial chunk creation
     glUseProgram(Planet::TerrainCompProgram);//using the comp progream
-    glUniform1f(Planet::C_planetRadius_uniformLocation,transform.scale.vector.x);//setting unifroms that stay the same
+    glUniform1f(Planet::C_planetRadius_uniformLocation,radius);//setting unifroms that stay the same
     glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompOut);//selecting output buffer
 
     for (int i=0;i<6;i++)
