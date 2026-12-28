@@ -49,5 +49,9 @@ void main()
 
     gl_Position = cameraProjectionMatrix * cameraViewMatrix * planetTransformMatrix * vec4(PlanetPos, 1.0);
 
-    uv = vec2(gl_VertexID%int(chunkSideVertex),floor(gl_VertexID/int(chunkSideVertex))) / chunkSideVertex ;
+    //calculating uv
+    ivec2 vertexPosInPlane = ivec2(gl_VertexID%int(chunkSideVertex),floor(gl_VertexID/int(chunkSideVertex)));
+    vec2 posInPlane = vec2(vertexPosInPlane.x,vertexPosInPlane.y )/float(chunkSideVertex-1u) - vec2(0.5,0.5);
+
+    uv = (chunkPos + posInPlane * chunkSize) /  planetRadius;
 }

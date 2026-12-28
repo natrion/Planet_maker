@@ -275,7 +275,6 @@ public:
     //mouse scrolling callback
     static void Scroll_Callback(GLFWwindow* window, double xOffset, double yOffset);
 
-    int width = 1300, height =1000;
     //-----------------GET and ADD functions-----------------
     //gets the camera
     Camera* GetCamera();
@@ -295,9 +294,13 @@ public:
     static int FindIfProgramCompiled(GLint program,std::string shadersNamesOrPaths);
     static void ClearAllErrors(int line ,const char* function);
 
+
+    int width = 1300, height =1000;
     double mouseX = 0; double mouseY= 0;
+
     //for testing
     float speed = 1 ;
+    bool isCameraRotating = true;
     bool magicTestingCameraOn = false;
 
     //chunk size observing

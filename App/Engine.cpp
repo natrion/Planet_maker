@@ -16,7 +16,7 @@ void Engine::mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
     // xpos and ypos are the current cursor position
 
-    if (xpos!=gEngine->mouseX || gEngine->mouseY !=ypos ) {
+    if ((xpos!=gEngine->mouseX || gEngine->mouseY !=ypos) && gEngine->isCameraRotating ) {
         glm::vec2 mausChange = glm::vec2(xpos - gEngine->mouseX, ypos - gEngine->mouseY) ;
 
         Camera* camera = nullptr;
@@ -93,6 +93,8 @@ void Engine::key_callback(GLFWwindow* window, int key, int scancode, int action,
     if (key ==GLFW_KEY_LEFT_SHIFT )
         camera->MoveTo(*camera->GetPos() -Up* speed);
 
+    if (action == GLFW_PRESS && key == GLFW_KEY_L )
+        gEngine-> isCameraRotating = !gEngine-> isCameraRotating;
 
 }
 void Engine::Frame_buffer_Resize_Callback(GLFWwindow* window, int width, int height) {
@@ -312,10 +314,16 @@ std::optional<std::string> Engine::GetFile(std::string& path)
 
 void Engine::StartGame()
 {
+
     camera = new Camera(
         glm::vec3(0,1400,0),glm::vec3(0,0,0),
         0.01,10000,
         90,0,false );
+    /*
+    camera = new Camera(
+        glm::vec3(0,1400,0),glm::vec3(0,0,0),
+        0.01,10000,
+        0,10000,true );*/
 
     Planet* planet = new Planet(1000,40);
 }

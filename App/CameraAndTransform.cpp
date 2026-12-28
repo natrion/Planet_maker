@@ -32,14 +32,16 @@ void Camera::CreateProjectionMatrix() {
 
     if (!isOrthographic) {
         glm::ivec2* viewportSize = gEngine->GetWiewportSize();
-        float aspectRatio = viewportSize->x / viewportSize->y;
+        float aspectRatio = (float)viewportSize->x / (float)viewportSize->y;
         projectionMatrix = glm::perspective(glm::radians(fov),aspectRatio,nearPlane,farPlane);
     }else {
         glm::ivec2* viewportSize = gEngine->GetWiewportSize();
         float aspectRatioX = (float)viewportSize->x / (float)viewportSize->y;
         glm::vec2 orthoSize = glm::vec2(sqrt(orthographicSize*aspectRatioX),
             sqrt(orthographicSize/aspectRatioX));
-        projectionMatrix = glm::ortho(orthoSize.x/2,orthoSize.x/2,orthoSize.y/2,orthoSize.y/2);
+        projectionMatrix = glm::ortho(-orthoSize.x/2,orthoSize.x/2,
+                            -orthoSize.y/2,orthoSize.y/2,
+                            nearPlane,farPlane);
     }
 }
 void Camera::CreateViewMatrix() {
