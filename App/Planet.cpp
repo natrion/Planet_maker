@@ -230,20 +230,20 @@ glm::vec3 Chunk::GetRealPos(glm::vec2 RelPos) {
     float planetR = planet->GetRadius();
     glm::vec3 pos = glm::vec3(0,0,0);
 
-    // 0 right(1,0,0); 1 left(-1,0,0);2 up (0,1,0); 3 down (0,-1,0); 4 front(0,0,1); 5 back (0,0,-1)
-    if (side == 0) {
-        pos = glm::vec3(planetR,RelPos.x,RelPos.y);
-    }else if (side == 1) {
-        pos = glm::vec3(-planetR,RelPos.x,RelPos.y);
-    }else if (side == 2) {
+    // 0 ); 1 left;2 up ; 3 down ; 4 front; 5 back
+    if(side== 0)
+        pos = glm::vec3(planetR,RelPos.y,RelPos.x);
+    else if(side== 1)
+        pos =  glm::vec3(-planetR,RelPos.x,RelPos.y);
+    else if(side== 2 )
         pos = glm::vec3(RelPos.x,planetR,RelPos.y);
-    }else if (side == 1) {
-        pos = glm::vec3(RelPos.x,-planetR,RelPos.y);;
-    }else if (side == 1) {
-        pos = glm::vec3(RelPos.x,RelPos.x,planetR);;
-    }else if (side == 1) {
-        pos = glm::vec3(RelPos.x,RelPos.y,-planetR);;
-    }
+    else if(side == 3)
+        pos =glm::vec3(RelPos.y,-planetR,RelPos.x);
+    else if(side == 4)
+        pos =glm::vec3(RelPos.y,RelPos.x,planetR);
+    else if(side == 5)
+        pos =glm::vec3(RelPos.x,RelPos.y,-planetR);
+
     pos = glm::normalize(pos);
     return  pos * planetR;
 }

@@ -376,7 +376,7 @@ void Engine::UpdateGame() {
                "camera projection matrix: "<<glm::to_string(camera->GetProjectionMatrix(true))<<"\n"<<
                "camera wiew matrix: "<< glm::to_string(camera->GetViewMatrix(true))<<"\n"
     <<std::endl;*/
-
+    std::cout<<"camera Pos: "<<glm::to_string(*camera->GetPos())<<std::endl;
 
 }
 void Engine::Render() {
