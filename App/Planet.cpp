@@ -100,6 +100,19 @@ int Planet::FindPlanetUnifromLocationsAndBuffers() {
 }
 void Chunk::CalculateChunkVertexes() {
 
+
+    if ( gEngine->totalStoredChunks > MAX_CHUNK_NUMBER_IN_CPU ) {
+        Chunk* chunk =  gEngine->storedChunks.back();
+        chunk->vertexes.clear();
+        chunk->hasCalculatedVertexes = false;
+        gEngine->storedChunks.pop_back();
+        std::cout<<"chunk poped memori cleared"<<std::endl;
+
+    }else {
+        gEngine->totalStoredChunks++;
+        std::cout<<"chunk Added:"<< gEngine->totalStoredChunks<< std::endl;
+    }
+
     CLEAR_ERRORS();
     //setting unifroms
     glUniform2f(Planet::C_chunkPos_uniformLocation,relPos.x,relPos.y);
@@ -114,16 +127,21 @@ void Chunk::CalculateChunkVertexes() {
 
     CLEAR_ERRORS();
     //retriving the data
-    vertexes = std::array<perVertexInf,CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES>();
+    vertexes = std::vector<perVertexInf>();
+    vertexes.resize(CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES);
+
     glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,0,
         vertexes.size()*sizeof(perVertexInf),vertexes.data());
 
     hasCalculatedVertexes = true;
     CLEAR_ERRORS();
 
+    gEngine->storedChunks.push_front(this);
 }
 
 void Chunk::Draw() {
+    if (!hasCalculatedVertexes)
+            return;
     //setting unifroms
     glUniform2f(Planet::FV_chunkPos_uniformLocation,relPos.x,relPos.y);
     glUniform1f(Planet::FV_chunkSize_uniformLocation,size);
@@ -132,6 +150,7 @@ void Chunk::Draw() {
     //setting  uplafing vertex data
     glBufferData(GL_ARRAY_BUFFER, vertexes.size() * sizeof(perVertexInf) , vertexes.data(), GL_STATIC_DRAW);
     //drawing
+    CLEAR_ERRORS();
     glDrawElements(GL_TRIANGLES,Planet::IndicesNumber , GL_UNSIGNED_INT, nullptr);
 }
 
@@ -257,7 +276,19 @@ void Chunk::FindBoundingSphere() {
     boundingSphereR =  glm::distance(cor1,cor2);
 }
 bool Chunk::CanChunkBeSeen(Camera* camera) {
-    return camera->IsBoundingSphereVisible(boundingSphereRelPos,boundingSphereR);
+    const bool seenWithCulling = camera->IsBoundingSphereVisible(boundingSphereRelPos,boundingSphereR);
+
+    const glm::vec3 relCameraPos =  planet->ToPlanetRelPos(*camera->GetPos());
+
+    const float chunkDistance = glm::distance(relCameraPos,boundingSphereRelPos);
+
+    const float PlanetRadius = planet->GetRadius();
+    const float PlayerHeight =glm::distance(glm::vec3(0,0,0),relCameraPos)- PlanetRadius ;
+
+    const float horizontDistance = sqrt((PlayerHeight+PlanetRadius) * (PlayerHeight+PlanetRadius) - PlanetRadius*PlanetRadius);
+
+    const bool isNotOverHorizont =  chunkDistance  < horizontDistance+boundingSphereR;
+    return seenWithCulling && isNotOverHorizont;
 }
 bool Chunk::ShouldChunkBeSubdivided(Camera* camera) {
     float distance =  glm::distance(

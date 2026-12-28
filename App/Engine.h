@@ -25,10 +25,11 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #endif //PLANET_MAKER_PLANET_H
-
+#include <deque>
 //the inicial screen size
 constexpr int SCREEN_WIDTH = 1300, SCREEN_HEIGHT =1000;
 
+constexpr unsigned int MAX_CHUNK_NUMBER_IN_CPU = 1000;
 //size of a dispatch
 constexpr _unaligned int DISPATCH_GROUP_SIZE = 64;
 //the number of chunks a chunks splits to in the side so if this is 3 it means it wil split to 3 by 3 grid so 9 chunks
@@ -118,7 +119,7 @@ class Chunk
         float boundingSphereR;
         glm::vec3 boundingSphereRelPos;//rel to planet
 
-        std::array<perVertexInf,CHUNK_SIDE_VERTEXES*CHUNK_SIDE_VERTEXES> vertexes;
+        std::vector<perVertexInf> vertexes;
 };
 
 class Planet
@@ -299,7 +300,11 @@ public:
     float speed = 1 ;
     bool magicTestingCameraOn = false;
 
+    //chunk size observing
+    int totalStoredChunks = 0;
+    std::deque<Chunk*> storedChunks = std::deque<Chunk*>();
 private:
+
     unsigned int uniqeIDCoiunter;
     std::map<unsigned int,Planet*> planets;
 
