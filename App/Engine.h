@@ -45,6 +45,7 @@ constexpr float DISTANCE_LOAD_SUB_CHUNKS_MUL = 2.0;
 constexpr std::string_view  PLANET_VERT_SHADER_PATH = "planetTerrain.vert";
 constexpr std::string_view  PLANET_FRAG_SHADER_PATH = "planetTerrain.frag";
 constexpr std::string_view  PLANET_TERRAIN_GENERATION_SHADER_PATH = "planetTerrain.comp";
+constexpr std::string_view  PLANET_NORMAL_TERRAIN_GENERATION_SHADER_PATH = "planetTerrainNormal.comp";
 
 class Planet;
 class Camera;
@@ -53,6 +54,11 @@ class Camera;
 struct perVertexInf
 {
     float height;//height from r
+
+    //when tangent plane is create on point on the swere of that vertex the x and y
+    //differnce on that tangent plane is mapped here
+    //(the direction of the x and y on the plane is given by the chunk cube side, each has own arbatrari directions for x, y)
+    glm::vec2 normalDiff;
 };
 class Transform {
     public:
@@ -141,38 +147,34 @@ class Planet
         static std::vector<unsigned int> CreatePlanetChunkIndices(unsigned int chunkSideVertexes);
         inline static int IndicesNumber;
 
-        static int  CreatePlanetVOB_VAB_EBO();
+        static int CreatePlanetVOB_VAB_EBO();
         static int FindPlanetUnifromLocationsAndBuffers();
+        static int FindProgramsUniversalUniforms(GLuint program, int uniUniformProgId);
         //chnages side of cube id to its normal vector
         glm::vec3 ToPlanetRelPos(glm::vec3 RealPos);
 
         inline static GLuint VertFragProgram;
         inline static GLuint TerrainCompProgram;
+        inline static GLuint TerrainNormalCompProgram;
 
         inline static GLuint planetVAO;
         inline static GLuint planetVBO;
         inline static GLuint planetEBO;
-        inline static GLuint planetTerrainCompOut;
+        inline static GLuint planetTerrainCompBuffer;
 
         //--------------------------uniform locations of vertex and fragment program--------
         inline static GLuint FV_cameraViewMatrix_uniformLocation;
         inline static GLuint FV_cameraProjectionMatrix_uniformLocation;
         inline static GLuint FV_planetTransformMatrix_uniformLocation;
 
-        inline static GLuint FV_chunkSideVertex_uniformLocation;
-        inline static GLuint FV_planetRadius_uniformLocation;
+        //---------------uniform locations of compute programs and vert frag program--------
+        //0 is Vert/frag program 1 is comp terrain height program 3 is comp terrain normal program
+        inline static std::array<GLint,3>  chunkSideVertex_uniformLocation{};
+        inline static std::array<GLint,3> planetRadius_uniformLocation{};
 
-        inline static GLuint FV_chunkPos_uniformLocation;
-        inline static GLuint FV_chunkSize_uniformLocation;
-        inline static GLuint FV_chunkOrientation_uniformLocation;
-         //--------------------------uniform locations of compute program--------
-
-        inline static GLuint C_planetRadius_uniformLocation;
-        inline static GLuint C_chunkSideVertex_uniformLocation;
-
-        inline static GLuint C_chunkPos_uniformLocation;
-        inline static GLuint C_chunkSize_uniformLocation;
-        inline static GLuint C_chunkOrientation_uniformLocation;
+        inline static std::array<GLint,3>  chunkPos_uniformLocation{};
+        inline static std::array<GLint,3>  chunkSize_uniformLocation{};
+        inline static std::array<GLint,3>  chunkOrientation_uniformLocation{};
 
         //planets transform
         Transform transform;
@@ -320,3 +322,4 @@ private:
 extern Engine* gEngine;
 
 #define CLEAR_ERRORS() Engine::ClearAllErrors(__LINE__,__func__);
+#define CLE Engine::ClearAllErrors(__LINE__,__func__);

@@ -32,12 +32,16 @@ int Planet::CreatePlanetVOB_VAB_EBO()
     glBindBuffer(GL_ARRAY_BUFFER, Planet::planetVBO);
 
     const GLint vpos_location = glGetAttribLocation(Planet::VertFragProgram, "height");
+    const GLint vnorDiff_location = glGetAttribLocation(Planet::VertFragProgram, "normalDiff");
 
     glGenVertexArrays(1, &Planet::planetVAO);
     glBindVertexArray(Planet::planetVAO);
     glEnableVertexAttribArray(vpos_location);
-    glVertexAttribPointer(vpos_location, 1, GL_FLOAT, GL_FALSE,0, NULL);
-
+    glVertexAttribPointer(vpos_location, 1, GL_FLOAT, GL_FALSE,sizeof(perVertexInf), (void*)offsetof(perVertexInf, height));
+    CLE
+    glEnableVertexAttribArray(vnorDiff_location);
+    glVertexAttribPointer(vnorDiff_location, 2, GL_FLOAT, GL_FALSE,sizeof(perVertexInf), (void*)offsetof(perVertexInf, normalDiff ));
+    CLE
     glGenBuffers(1, &Planet::planetEBO);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, Planet::planetEBO);
     std::vector<unsigned int> planetChunkIndices = Planet::CreatePlanetChunkIndices(CHUNK_SIDE_VERTEXES);
@@ -52,51 +56,57 @@ int Planet::CreatePlanetRenderPipeline()
     if (Engine::MakeCompProgram(std::string(PLANET_TERRAIN_GENERATION_SHADER_PATH),Planet::TerrainCompProgram) == -1)
         return -1;
     CLEAR_ERRORS();
+    if (Engine::MakeCompProgram(std::string(PLANET_NORMAL_TERRAIN_GENERATION_SHADER_PATH),Planet::TerrainNormalCompProgram) == -1)
+        return -1;
+    CLEAR_ERRORS();
     if (CreatePlanetVOB_VAB_EBO()== -1)
         return -1;
     CLEAR_ERRORS();
     if (FindPlanetUnifromLocationsAndBuffers() == -1)
         return -1;
+    CLEAR_ERRORS();
 
 }
 int Planet::FindPlanetUnifromLocationsAndBuffers() {
 
     //vert frag uniforms
     glUseProgram(Planet::VertFragProgram);
+
     //--------------------------uniform locations of vertex and fragment program--------
     FV_cameraProjectionMatrix_uniformLocation= glGetUniformLocation(VertFragProgram,"cameraProjectionMatrix");
     FV_cameraViewMatrix_uniformLocation = glGetUniformLocation(VertFragProgram,"cameraViewMatrix");
     FV_planetTransformMatrix_uniformLocation= glGetUniformLocation(VertFragProgram,"planetTransformMatrix");
 
-    FV_chunkSideVertex_uniformLocation= glGetUniformLocation(VertFragProgram,"chunkSideVertex");
-    FV_planetRadius_uniformLocation= glGetUniformLocation(VertFragProgram,"planetRadius");
-    FV_chunkPos_uniformLocation= glGetUniformLocation(VertFragProgram,"chunkPos");
-    FV_chunkSize_uniformLocation= glGetUniformLocation(VertFragProgram,"chunkSize");
-    FV_chunkOrientation_uniformLocation= glGetUniformLocation(VertFragProgram,"chunkOrientation");
-    //there are some uniforms that will probly not change they are set here
-    glUniform1ui(FV_chunkSideVertex_uniformLocation, CHUNK_SIDE_VERTEXES);
-    CLEAR_ERRORS();
-    //--------------------------uniform locations of compute program--------
-    glUseProgram(Planet::TerrainCompProgram);
-    C_planetRadius_uniformLocation= glGetUniformLocation(TerrainCompProgram,"planetRadius");
-    C_chunkSideVertex_uniformLocation= glGetUniformLocation(TerrainCompProgram,"chunkSideVertex");
-
-    C_chunkPos_uniformLocation= glGetUniformLocation(TerrainCompProgram,"chunkPos");
-    C_chunkSize_uniformLocation= glGetUniformLocation(TerrainCompProgram,"chunkSize");
-    C_chunkOrientation_uniformLocation= glGetUniformLocation(TerrainCompProgram,"chunkOrientation");
-    CLEAR_ERRORS();
-    //there are some uniforms that will probly not change they are set here
-    glUniform1ui(C_chunkSideVertex_uniformLocation, CHUNK_SIDE_VERTEXES);
+    //--------------------------------univarsal unifroms
+    Planet::FindProgramsUniversalUniforms(Planet::VertFragProgram , 0);
+    Planet::FindProgramsUniversalUniforms(Planet::TerrainCompProgram , 1);
+    Planet::FindProgramsUniversalUniforms(Planet::TerrainNormalCompProgram , 2);
     CLEAR_ERRORS();
 
     //--------creatting  buffer for the compute engine--------------------
-    glCreateBuffers(1,&Planet::planetTerrainCompOut);
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompOut);
+    glCreateBuffers(1,&Planet::planetTerrainCompBuffer);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompBuffer);
     glBufferData(GL_SHADER_STORAGE_BUFFER,CHUNK_SIDE_VERTEXES * CHUNK_SIDE_VERTEXES * sizeof(perVertexInf),nullptr,GL_DYNAMIC_COPY);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,Planet::planetTerrainCompOut);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,Planet::planetTerrainCompBuffer);
 
     CLEAR_ERRORS();
     return 0;
+}
+
+
+int Planet::FindProgramsUniversalUniforms(GLuint program, int uniUniformProgId) {
+
+    glUseProgram(program);
+    planetRadius_uniformLocation[uniUniformProgId]= glGetUniformLocation(program,"planetRadius");
+    chunkSideVertex_uniformLocation[uniUniformProgId]= glGetUniformLocation(program,"chunkSideVertex");
+
+    chunkPos_uniformLocation[uniUniformProgId]= glGetUniformLocation(program,"chunkPos");
+    chunkSize_uniformLocation[uniUniformProgId]= glGetUniformLocation(program,"chunkSize");
+    chunkOrientation_uniformLocation[uniUniformProgId]= glGetUniformLocation(program,"chunkOrientation");
+
+    //universal constant unifroms will not change they are set on teh start here
+    glUniform1ui(chunkSideVertex_uniformLocation[uniUniformProgId], CHUNK_SIDE_VERTEXES);
+    return 1;
 }
 void Chunk::CalculateChunkVertexes() {
 
@@ -115,11 +125,24 @@ void Chunk::CalculateChunkVertexes() {
 
     CLEAR_ERRORS();
     //setting unifroms
-    glUniform2f(Planet::C_chunkPos_uniformLocation,relPos.x,relPos.y);
-    glUniform1f(Planet::C_chunkSize_uniformLocation,size);
-    glUniform1i(Planet::C_chunkOrientation_uniformLocation,side);
+    glUseProgram(Planet::TerrainNormalCompProgram);
+    glUniform2f(Planet::chunkPos_uniformLocation[2],relPos.x,relPos.y);
+    glUniform1f(Planet::chunkSize_uniformLocation[2],size);
+    glUniform1i(Planet::chunkOrientation_uniformLocation[2],side);
+    CLEAR_ERRORS();
+
+    glUseProgram(Planet::TerrainCompProgram);
+    glUniform2f(Planet::chunkPos_uniformLocation[1],relPos.x,relPos.y);
+    glUniform1f(Planet::chunkSize_uniformLocation[1],size);
+    glUniform1i(Planet::chunkOrientation_uniformLocation[1],side);
     CLEAR_ERRORS();
     //dispatching comp shader
+    glDispatchCompute(ceil((float(CHUNK_SIDE_VERTEXES)*float(CHUNK_SIDE_VERTEXES))/float(DISPATCH_GROUP_SIZE))
+        ,1,1);
+    CLEAR_ERRORS();
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+    //dispatching normal comp shader
+    glUseProgram(Planet::TerrainNormalCompProgram);
     glDispatchCompute(ceil((float(CHUNK_SIDE_VERTEXES)*float(CHUNK_SIDE_VERTEXES))/float(DISPATCH_GROUP_SIZE))
         ,1,1);
     CLEAR_ERRORS();
@@ -143,9 +166,9 @@ void Chunk::Draw() {
     if (!hasCalculatedVertexes)
             return;
     //setting unifroms
-    glUniform2f(Planet::FV_chunkPos_uniformLocation,relPos.x,relPos.y);
-    glUniform1f(Planet::FV_chunkSize_uniformLocation,size);
-    glUniform1i(Planet::FV_chunkOrientation_uniformLocation,side);
+    glUniform2f(Planet::chunkPos_uniformLocation[0],relPos.x,relPos.y);
+    glUniform1f(Planet::chunkSize_uniformLocation[0],size);
+    glUniform1i(Planet::chunkOrientation_uniformLocation[0],side);
 
     //setting  uplafing vertex data
     glBufferData(GL_ARRAY_BUFFER, vertexes.size() * sizeof(perVertexInf) , vertexes.data(), GL_STATIC_DRAW);
@@ -184,9 +207,15 @@ Chunk::Chunk(int new_side, float new_size, glm::vec2 new_relPos, Planet *new_pla
 void Planet::AjustToCameraPos(Camera *camera) {
 
     //prepering for potencial chunk creation
-    glUseProgram(Planet::TerrainCompProgram);//using the comp progream
-    glUniform1f(Planet::C_planetRadius_uniformLocation,radius);//setting unifroms that stay the same
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompOut);//selecting output buffer
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER,Planet::planetTerrainCompBuffer);//selecting output buffer
+
+    //setting unifroms that stay the same
+    glUseProgram(Planet::TerrainCompProgram);
+    glUniform1f(Planet::planetRadius_uniformLocation[1],radius);
+
+    glUseProgram(Planet::TerrainNormalCompProgram);
+    glUniform1f(Planet::planetRadius_uniformLocation[2],radius);
+
 
     for (int i=0;i<6;i++)
         sides[i].AjustToCameraPos(camera);
@@ -216,7 +245,7 @@ void Chunk::AjustToCameraPos(Camera *camera) {
 void Planet::Render() {
     ///binding values and uploadingunifroms that dosnt change across chunks in 1 planet
     glUseProgram(Planet::VertFragProgram);
-    glUniform1f(Planet::FV_planetRadius_uniformLocation,radius);
+    glUniform1f(Planet::planetRadius_uniformLocation[0],radius);
     glUniformMatrix4fv(Planet::FV_cameraViewMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetViewMatrix(true)) );
     glUniformMatrix4fv(Planet::FV_cameraProjectionMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( gEngine->GetCamera()->GetProjectionMatrix(true)) );
     glUniformMatrix4fv(Planet::FV_planetTransformMatrix_uniformLocation ,1,GL_FALSE,  glm::value_ptr( transform.GetMatrix() )) ;
