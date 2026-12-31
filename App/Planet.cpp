@@ -40,7 +40,7 @@ int Planet::CreatePlanetVOB_VAB_EBO()
     glVertexAttribPointer(vpos_location, 1, GL_FLOAT, GL_FALSE,sizeof(perVertexInf), (void*)offsetof(perVertexInf, height));
     CLE
     glEnableVertexAttribArray(vnorDiff_location);
-    glVertexAttribPointer(vnorDiff_location, 2, GL_FLOAT, GL_FALSE,sizeof(perVertexInf), (void*)offsetof(perVertexInf, normalDiff ));
+    glVertexAttribPointer(vnorDiff_location, 3, GL_FLOAT, GL_FALSE,sizeof(perVertexInf), (void*)offsetof(perVertexInf, normalDiff ));
     CLE
     glGenBuffers(1, &Planet::planetEBO);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, Planet::planetEBO);

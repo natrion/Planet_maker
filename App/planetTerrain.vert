@@ -12,9 +12,10 @@ uniform int chunkOrientation;
 uniform uint chunkSideVertex;
 
 in float height;
-in vec2 normalDiff;
+in vec3 normalDiff;
 
 out vec2 uv;
+out vec3 normal;
 
 vec3 FindVertexPos(int vertexID,uint chunkSideVertex,vec2 chunkPos,float chunkSize, int chunkOrientation,float planetRadius)
 {
@@ -55,6 +56,6 @@ void main()
     ivec2 vertexPosInPlane = ivec2(gl_VertexID%int(chunkSideVertex),floor(gl_VertexID/int(chunkSideVertex)));
     vec2 posInPlane = vec2(vertexPosInPlane.x,vertexPosInPlane.y )/float(chunkSideVertex-1u) - vec2(0.5,0.5);
 
-    //uv = (chunkPos + posInPlane * chunkSize) /  planetRadius;
-    uv =normalDiff;
+    uv = (chunkPos + posInPlane * chunkSize) /  planetRadius;
+    normal = normalDiff;
 }

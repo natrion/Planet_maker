@@ -14,8 +14,13 @@ layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 struct Vertex
 {
     float height;//height from r
-    vec2 normalDiff;// explained in .h
+
+    // explained in .h (spreded into floats for GPU memory)
+    float normalDiffX;
+    float normalDiffY;
+    float normalDiffZ;
 };
+
 
 layout(std430, binding = 0) buffer VertexData
 {
@@ -55,7 +60,82 @@ vec3 FindVertexPos(int vertexID,uint chunkSideVertex,vec2 chunkPos,float chunkSi
 
 void main()
 {
+
+
     if(gl_GlobalInvocationID.x> chunkSideVertex*chunkSideVertex-1)
         return;
-    vertices[gl_GlobalInvocationID.x].height  = vertices[gl_GlobalInvocationID.x].height ;
+
+    int id = int (gl_GlobalInvocationID.x);
+
+    vec3 spherePosMain = FindVertexPos(id, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+    float hightMul = ((planetRadius+vertices[id].height) / planetRadius);
+    vec3 PlanetPosMain = spherePosMain*hightMul  ;
+
+    ///--------------calculating x vector---------------------------------------------------------
+    vec3 vecX = vec3(0,0,0);
+
+    bool onLastRow = id % chunkSideVertex == chunkSideVertex-1;
+    bool onFirstRow =  id % chunkSideVertex == 0;
+
+    if(onFirstRow && !onLastRow)
+    {
+        vec3 spherePosXp = FindVertexPos(id+1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosXp = spherePosXp*  ((planetRadius+vertices[id+1].height) / planetRadius);
+        vecX = PlanetPosXp - PlanetPosMain;
+    }else if (!onFirstRow && onLastRow ){
+        vec3 spherePosXn = FindVertexPos(id-1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosXn = spherePosXn*  ((planetRadius+vertices[id-1].height) / planetRadius);
+        vecX = PlanetPosXn - PlanetPosMain;
+    }else{
+        vec3 spherePosXp = FindVertexPos(id+1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosXp = spherePosXp*  ((planetRadius+vertices[id+1].height) / planetRadius);
+        vec3 vecXp = PlanetPosXp - PlanetPosMain;
+
+        vec3 spherePosXn = FindVertexPos(id-1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosXn = spherePosXn*  ((planetRadius+vertices[id-1].height) / planetRadius);
+        vec3 vecXn = PlanetPosXn - PlanetPosMain;
+
+        vecXp = -vecXp;
+
+        vecX = (vecXn + vecXp)/2;
+    }
+
+    //--------------------calculating y vector--------------------------------
+
+    vec3 vecY = vec3(0,0,0);
+
+    bool onLastCollum = id / chunkSideVertex == chunkSideVertex-1;
+    bool onFirstCollum =  id / chunkSideVertex == 0;
+
+    if(onFirstCollum && !onLastCollum)
+    {
+        vec3 spherePosYp = FindVertexPos(id+1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosYp = spherePosYp*  ((planetRadius+vertices[id+1].height) / planetRadius);
+        vecY = PlanetPosYp - PlanetPosMain;
+    }else if (!onFirstCollum && onLastCollum ){
+        vec3 spherePosYn = FindVertexPos(id-1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosYn = spherePosYn*  ((planetRadius+vertices[id-1].height) / planetRadius);
+        vecY= PlanetPosYn - PlanetPosMain;
+    }else{
+        vec3 spherePosYp = FindVertexPos(id+1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosYp = spherePosYp*  ((planetRadius+vertices[id+1].height) / planetRadius);
+        vec3 vecYp = PlanetPosYp - PlanetPosMain;
+
+        vec3 spherePosYn = FindVertexPos(id-1, chunkSideVertex, chunkPos, chunkSize,  chunkOrientation, planetRadius);
+        vec3 PlanetPosYn = spherePosYn*  ((planetRadius+vertices[id-1].height) / planetRadius);
+        vec3 vecYn = PlanetPosYn - PlanetPosMain;
+
+        vecYp = -vecYp;
+
+        vecY = (vecYn + vecYp)/2;
+    }
+    vec3 normal = cross(vecY,vecX);
+    //the normal cannot be at higher tilt then 90 degrees
+    bool IsInverted = dot(-normalize(spherePosMain) ,normal )<90;
+
+    normal = normal *(IsInverted ? -1 : 1) ;
+
+    vertices[id].normalDiffX = normal.x;
+    vertices[id].normalDiffY = normal.y;
+    vertices[id].normalDiffZ = normal.z;
 }

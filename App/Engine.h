@@ -58,7 +58,7 @@ struct perVertexInf
     //when tangent plane is create on point on the swere of that vertex the x and y
     //differnce on that tangent plane is mapped here
     //(the direction of the x and y on the plane is given by the chunk cube side, each has own arbatrari directions for x, y)
-    glm::vec2 normalDiff;
+    glm::vec3 normalDiff;
 };
 class Transform {
     public:
